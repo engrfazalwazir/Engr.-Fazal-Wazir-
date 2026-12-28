@@ -31,17 +31,17 @@ def _table(data, widths=None, bold_last=False):
 def build_pdf(res, note=None, project="", client="", show_rates=False):
     buf = io.BytesIO()
     doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=16 * mm, rightMargin=16 * mm, topMargin=14 * mm,
-                            bottomMargin=14 * mm, title="Engr. Fazal Wazir - Quantity & Cost Estimate",
+                            bottomMargin=14 * mm, title="Total Quantity and Cost Estimation - Engr. Fazal Wazir",
                             author="Engr. Fazal Wazir")
     ss = getSampleStyleSheet()
-    title = ParagraphStyle("t", parent=ss["Title"], fontName="Helvetica-Bold", fontSize=24, leading=30, textColor=BLUE, alignment=0, spaceAfter=4)
+    title = ParagraphStyle("t", parent=ss["Title"], fontName="Helvetica-Bold", fontSize=22, leading=28, textColor=BLUE, alignment=0, spaceAfter=4)
     sub = ParagraphStyle("s", parent=ss["Normal"], fontSize=10, textColor=colors.HexColor("#5b6770"))
     h = ParagraphStyle("h", parent=ss["Heading2"], fontName="Helvetica-Bold", fontSize=12, textColor=BLUE, spaceBefore=12, spaceAfter=4)
     small = ParagraphStyle("sm", parent=ss["Normal"], fontSize=8, textColor=colors.HexColor("#5b6770"))
     o = res["order"]
-    el = [Paragraph("Engr. Fazal Wazir", title),
-          Paragraph(f"Quantity &amp; cost estimate &middot; {date.today():%d %B %Y}", sub),
-          Paragraph(f"Contact: {CONTACT}", sub)]
+    el = [Paragraph("Total Quantity and Cost Estimation", title),
+          Paragraph("Prepared by: <b>Engr. Fazal Wazir</b>", sub),
+          Paragraph(f"Contact: {CONTACT} &middot; Date: {date.today():%d %B %Y}", sub)]
     bar = Table([[""]], colWidths=[178 * mm], rowHeights=[2])
     bar.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), ORANGE)]))
     el += [Spacer(1, 4), bar]
@@ -72,13 +72,14 @@ def build_pdf(res, note=None, project="", client="", show_rates=False):
         el.append(_table(d, [38 * mm, 32 * mm, 24 * mm, 22 * mm, 22 * mm, 20 * mm, 20 * mm], bold_last=True))
 
     if res["walls"]:
-        el.append(Paragraph("Bricks by wall", h))
-        d = [["Wall", "Thick (in)", "Net area sq ft", "Bricks net", "Bricks + wastage", "Cost (Rs)"]]
+        el.append(Paragraph("Bricks by wall: volume and number of bricks", h))
+        d = [["Wall", "Thick (in)", "Net area sq ft", "Volume cft", "Bricks net", "Bricks + wastage", "Cost (Rs)"]]
         for w in res["walls"]:
-            d.append([w["Wall"], f"{w['Thickness (in)']:g}", f"{w['Net area (sq ft)']:,.0f}", f"{w['Bricks (net)']:,.0f}",
-                      f"{w['Bricks (+wastage)']:,.0f}", f"{w['Bricks cost (Rs)']:,.0f}"])
-        d.append(["Total", "", "", f"{res['tot']['b']:,.0f}", f"{o['b']:,}", f"{sum(w['Bricks cost (Rs)'] for w in res['walls']):,.0f}"])
-        el.append(_table(d, [42 * mm, 22 * mm, 30 * mm, 26 * mm, 32 * mm, 26 * mm], bold_last=True))
+            d.append([w["Wall"], f"{w['Thickness (in)']:g}", f"{w['Net area (sq ft)']:,.0f}", f"{w['Volume (cft)']:,.1f}",
+                      f"{w['Bricks (net)']:,.0f}", f"{w['Bricks (+wastage)']:,.0f}", f"{w['Bricks cost (Rs)']:,.0f}"])
+        d.append(["Total", "", "", f"{sum(w['Volume (cft)'] for w in res['walls']):,.1f}", f"{res['tot']['b']:,.0f}", f"{o['b']:,}",
+                  f"{sum(w['Bricks cost (Rs)'] for w in res['walls']):,.0f}"])
+        el.append(_table(d, [36 * mm, 18 * mm, 26 * mm, 24 * mm, 24 * mm, 28 * mm, 22 * mm], bold_last=True))
 
     el.append(Paragraph("Bill of quantities (BOQ) and cost", h))
     head = ["Sr", "Item", "Unit", "Quantity"] + (["Rate (Rs)"] if show_rates else []) + ["Amount (Rs)"]
@@ -89,7 +90,7 @@ def build_pdf(res, note=None, project="", client="", show_rates=False):
             n += 1
             d.append([str(n), c["Item"], c["Unit"], f"{c['Qty']:,.2f}"] + ([f"{c['Rate']:,.2f}"] if show_rates else []) + [f"{c['Amount']:,.0f}"])
     d.append(["", "Total", "", ""] + ([""] if show_rates else []) + [f"{res['total']:,.0f}"])
-    widths = [12, 62, 24, 32, 28, 40] if show_rates else [12, 74, 28, 34, 40]
+    widths = [10, 54, 22, 30, 28, 34] if show_rates else [10, 66, 26, 34, 42]
     bt = _table(d, [w * mm for w in widths], bold_last=True)
     bt.setStyle(TableStyle([("ALIGN", (1, 0), (1, -1), "LEFT")]))
     el.append(bt)
