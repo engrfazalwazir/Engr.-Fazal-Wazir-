@@ -5,29 +5,88 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
-from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.pdfgen import canvas
+from reportlab.platypus import BaseDocTemplate, Frame, PageTemplate, Paragraph, Spacer, Table, TableStyle
 
 CONTACT = "civil.engr.fazal@outlook.com"
+
+
+class NumberedCanvas(canvas.Canvas):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._saved_page_states = []
+
+    def showPage(self):
+        self._saved_page_states.append(dict(self.__dict__))
+        self._startPage()
+
+    def save(self):
+        num_pages = len(self._saved_page_states)
+        for state in self._saved_page_states:
+            self.__dict__.update(state)
+            self.draw_header_footer(num_pages)
+            super().showPage()
+        super().save()
+
+    def draw_header_footer(self, page_count):
+        page_width, page_height = A4
+        center_x = page_width / 2.0
+
+        self.saveState()
+        self.setFillColor(colors.black)
+        self.setStrokeColor(colors.black)
+
+        # --- HAR PAGE KA HEADER ---
+        # 1. Main Title
+        self.setFont("Helvetica-Bold", 16)
+        self.drawCentredString(center_x, page_height - 16 * mm, "QUANTITY & COST ESTIMATION REPORT")
+
+        # 2. Status (Engr. Fazal Wazir se upar)
+        self.setFont("Helvetica-Bold", 9.5)
+        self.drawCentredString(center_x, page_height - 22 * mm, "Status: Not Authorized")
+
+        # 3. Prepared by
+        self.setFont("Helvetica", 9.5)
+        self.drawCentredString(center_x, page_height - 27 * mm, "Prepared by: Engr. Fazal Wazir")
+
+        # 4. Contact & Date
+        self.setFont("Helvetica", 8.5)
+        self.drawCentredString(
+            center_x,
+            page_height - 32 * mm,
+            f"Contact: {CONTACT}  |  Date: {date.today():%d %B %Y}",
+        )
+
+        # Header ke niche black line
+        self.setLineWidth(1.0)
+        self.line(16 * mm, page_height - 35 * mm, page_width - 16 * mm, page_height - 35 * mm)
+
+        # --- HAR PAGE KA FOOTER (Page Numbering) ---
+        self.setLineWidth(0.5)
+        self.line(16 * mm, 16 * mm, page_width - 16 * mm, 16 * mm)
+
+        self.setFont("Helvetica", 8.5)
+        self.drawCentredString(center_x, 11 * mm, f"Page {self._pageNumber} of {page_count}")
+
+        self.restoreState()
 
 
 def _table(data, widths=None, bold_last=False):
     t = Table(data, colWidths=widths, repeatRows=1)
     style = [
-        # Header Row: Koi color nahi, sirf Bold aur Black text
         ("TEXTCOLOR", (0, 0), (-1, 0), colors.black),
         ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
         ("FONTSIZE", (0, 0), (-1, -1), 8.5),
         ("ALIGN", (1, 0), (-1, -1), "RIGHT"),
-        # Clean thin black/dark-grey borders (Koi row background color nahi)
         ("GRID", (0, 0), (-1, -1), 0.4, colors.black),
-        ("LINEBELOW", (0, 0), (-1, 0), 1.0, colors.black),  # Header ke niche thori gehri line
+        ("LINEBELOW", (0, 0), (-1, 0), 1.0, colors.black),
         ("TOPPADDING", (0, 0), (-1, -1), 4),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
     ]
     if bold_last:
         style += [
             ("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold"),
-            ("LINEABOVE", (0, -1), (-1, -1), 0.8, colors.black),  # Total row ke upar clean line
+            ("LINEABOVE", (0, -1), (-1, -1), 0.8, colors.black),
         ]
     t.setStyle(TableStyle(style))
     return t
@@ -35,35 +94,40 @@ def _table(data, widths=None, bold_last=False):
 
 def build_pdf(res, note=None, project="", client="", show_rates=False):
     buf = io.BytesIO()
-    doc = SimpleDocTemplate(
+    page_width, page_height = A4
+
+    # Top aur Bottom margin zyada rakha hai taake har page ke header aur footer ko jagah mile
+    doc = BaseDocTemplate(
         buf,
         pagesize=A4,
         leftMargin=16 * mm,
         rightMargin=16 * mm,
-        topMargin=14 * mm,
-        bottomMargin=14 * mm,
-        title="Quantity & Cost Report - Engr. Fazal Wazir",
+        topMargin=38 * mm,
+        bottomMargin=20 * mm,
+        title="QUANTITY & COST ESTIMATION REPORT - Engr. Fazal Wazir",
         author="Engr. Fazal Wazir",
     )
-    ss = getSampleStyleSheet()
 
-    # Tamam styles: Pure Black & White + Center Aligned
-    title = ParagraphStyle(
-        "t",
-        parent=ss["Title"],
-        fontName="Helvetica-Bold",
-        fontSize=20,
-        leading=26,
-        textColor=colors.black,
-        alignment=1,  # Center
-        spaceAfter=4,
+    frame = Frame(
+        doc.leftMargin,
+        doc.bottomMargin,
+        page_width - doc.leftMargin - doc.rightMargin,
+        page_height - doc.topMargin - doc.bottomMargin,
+        id="normal",
+        leftPadding=0,
+        rightPadding=0,
+        topPadding=0,
+        bottomPadding=0,
     )
+    doc.addPageTemplates([PageTemplate(id="report", frames=[frame])])
+
+    ss = getSampleStyleSheet()
     sub = ParagraphStyle(
         "s",
         parent=ss["Normal"],
         fontSize=10,
         textColor=colors.black,
-        alignment=1,  # Center
+        alignment=1,
     )
     h = ParagraphStyle(
         "h",
@@ -71,8 +135,8 @@ def build_pdf(res, note=None, project="", client="", show_rates=False):
         fontName="Helvetica-Bold",
         fontSize=11.5,
         textColor=colors.black,
-        alignment=1,  # Center
-        spaceBefore=14,
+        alignment=1,
+        spaceBefore=12,
         spaceAfter=5,
     )
     small = ParagraphStyle(
@@ -80,26 +144,16 @@ def build_pdf(res, note=None, project="", client="", show_rates=False):
         parent=ss["Normal"],
         fontSize=8,
         textColor=colors.black,
-        alignment=1,  # Center
+        alignment=1,
     )
 
     o = res["order"]
-    el = [
-        Paragraph("Quantity &amp; Cost Report", title),
-        Paragraph("Prepared by: <b>Engr. Fazal Wazir</b>", sub),
-        Paragraph(f"Contact: {CONTACT} &middot; Date: {date.today():%d %B %Y}", sub),
-    ]
-
-    # Simple sleek black divider line
-    bar = Table([[""]], colWidths=[178 * mm], rowHeights=[1])
-    bar.setStyle(TableStyle([("LINEBELOW", (0, 0), (-1, -1), 1.0, colors.black)]))
-    el += [Spacer(1, 4), bar]
+    el = []
 
     info = " | ".join(
         x for x in [f"Project: {project}" if project else "", f"Prepared for: {client}" if client else ""] if x
     )
     if info:
-        el.append(Spacer(1, 6))
         el.append(Paragraph(info, sub))
 
     if note:
@@ -209,5 +263,7 @@ def build_pdf(res, note=None, project="", client="", show_rates=False):
             small,
         ),
     ]
-    doc.build(el)
+
+    # NumberedCanvas pass kiya gaya hai taake har page par header aur page number aaye
+    doc.build(el, canvasmaker=NumberedCanvas)
     return buf.getvalue()
