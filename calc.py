@@ -68,8 +68,8 @@ def compute(tables, S, R):
     ex = conc_vol = mas_vol = pl_area = slab_area = 0.0
     col_main = col_tie = 0.0
 
-    def push(el, unit, q, m=(0, 0, 0), bricks=0.0, st=0.0):
-        rows.append(dict(Element=el, Qty=round(q, 1), Unit=unit, Cement_bags=m[0], Sand_cft=m[1],
+    def push(el, unit, q, m=(0, 0, 0), bricks=0.0, st=0.0, n=None):
+        rows.append(dict(Element=el, No=n, Qty=round(q, 1), Unit=unit, Cement_bags=m[0], Sand_cft=m[1],
                          Crush_cft=m[2], Bricks=bricks, Steel_kg=st))
         tot["c"] += m[0]; tot["s"] += m[1]; tot["a"] += m[2]; tot["b"] += bricks; tot["st"] += st
 
@@ -86,9 +86,10 @@ def compute(tables, S, R):
         pcc_v += pv; pcc = add(pcc, conc(pv, S["pccmix"], S))
         v = n * l * w * t
         f_v += v; fm = add(fm, conc(v, r.get("mix", "1:2:4"), S)); f_st += steel_pct(v, num(r.get("st")))
-    if ex > 0: push("Excavation", "cft", ex)
-    if pcc_v > 0: push("PCC under footings", "cft", pcc_v, pcc); conc_vol += pcc_v
-    if f_v > 0: push("Footings", "cft", f_v, fm, 0, f_st); conc_vol += f_v
+    n_foot = sum(num(r.get("qty")) for r in tables["foot"])
+    if ex > 0: push("Excavation for footings", "cft", ex, n=n_foot)
+    if pcc_v > 0: push("PCC under footings", "cft", pcc_v, pcc, n=n_foot); conc_vol += pcc_v
+    if f_v > 0: push("Footings (RCC)", "cft", f_v, fm, 0, f_st, n=n_foot); conc_vol += f_v
 
     # columns: steel bar by bar
     c_v = c_st = 0.0; cm = (0, 0, 0)
@@ -103,14 +104,15 @@ def compute(tables, S, R):
         cnt = math.ceil(ht * 12 / sp - 1e-9) + 1
         tie = n * cnt * tie_in * 0.0254 * td * td / 162.2
         col_main += main; col_tie += tie; c_st += main + tie
-    if c_v > 0: push("Columns", "cft", c_v, cm, 0, c_st); conc_vol += c_v
+    n_col = sum(num(r.get("qty")) for r in tables["cols"])
+    if c_v > 0: push("Columns (RCC)", "cft", c_v, cm, 0, c_st, n=n_col); conc_vol += c_v
 
     # beams
     b_v = b_st = 0.0; bm = (0, 0, 0)
     for r in tables["beams"]:
         v = num(r.get("len")) * num(r.get("w")) / 12 * num(r.get("d")) / 12
         b_v += v; bm = add(bm, conc(v, r.get("mix", "1:2:4"), S)); b_st += steel_pct(v, num(r.get("st")))
-    if b_v > 0: push("Beams", "cft", b_v, bm, 0, b_st); conc_vol += b_v
+    if b_v > 0: push("Beams (RCC)", "cft", b_v, bm, 0, b_st); conc_vol += b_v
 
     # slabs
     s_v = s_st = 0.0; sm = (0, 0, 0)
@@ -118,7 +120,7 @@ def compute(tables, S, R):
         a = num(r.get("area")); v = a * num(r.get("t")) / 12
         s_v += v; slab_area += a
         sm = add(sm, conc(v, r.get("mix", "1:2:4"), S)); s_st += steel_pct(v, num(r.get("st")))
-    if s_v > 0: push("Slabs", "cft", s_v, sm, 0, s_st); conc_vol += s_v
+    if s_v > 0: push("Slabs (RCC)", "cft", s_v, sm, 0, s_st); conc_vol += s_v
 
     # brick walls and plaster
     brick_cft = (S["bl"] + S["jt"]) * (S["bw"] + S["jt"]) * (S["bh"] + S["jt"]) / 1728
@@ -140,6 +142,20 @@ def compute(tables, S, R):
         pl_area += pa; p_m = add(p_m, mort(pa * S["plt"] / 12, S["plmix"], S))
     if w_v > 0: push("Brickwork", "cft", w_v, wm, w_b); mas_vol += w_v
     if pl_area > 0: push("Plaster", "sq ft", pl_area, p_m)
+
+    # element-wise cost: materials (with wastage) plus labour that belongs to the element
+    for r in rows:
+        mat = (r["Cement_bags"] * (1 + S["wc"] / 100) * R["cement"] + r["Sand_cft"] * (1 + S["ws"] / 100) * R["sand"]
+               + r["Crush_cft"] * (1 + S["wa"] / 100) * R["agg"] + r["Bricks"] * (1 + S["wb"] / 100) / 1000 * R["brick"]
+               + r["Steel_kg"] * (1 + S["wst"] / 100) * R["steel"])
+        el_name = r["Element"]
+        if el_name.startswith("Excavation"): lab = r["Qty"] * R["lexc"]
+        elif el_name == "Brickwork": lab = r["Qty"] * R["lmas"]
+        elif el_name == "Plaster": lab = r["Qty"] * R["lpl"]
+        else: lab = r["Qty"] * R["lconc"]
+        lab += r["Steel_kg"] * R["lst"]
+        r["Amount"] = mat + lab
+        r["Rate"] = r["Amount"] / r["Qty"] if r["Qty"] else 0.0
 
     order = dict(
         c=math.ceil(tot["c"] * (1 + S["wc"] / 100) - 1e-9),
@@ -165,8 +181,11 @@ def compute(tables, S, R):
         if q or rate:
             costs.append(dict(Item=r.get("name") or "Item", Qty=q, Unit=r.get("unit") or "", Rate=rate, Amount=q * rate))
     total = sum(c["Amount"] for c in costs)
+    others = [dict(Item=r.get("name") or "Item", Qty=num(r.get("qty")), Unit=r.get("unit") or "", Rate=num(r.get("rate")),
+                   Amount=num(r.get("qty")) * num(r.get("rate"))) for r in tables["other"] if num(r.get("qty")) or num(r.get("rate"))]
+    rounding = total - sum(r["Amount"] for r in rows) - sum(o_["Amount"] for o_ in others)
     return dict(rows=rows, tot=tot, order=order, costs=costs, material=material, total=total,
-                slab_area=slab_area, walls=wall_rows, col_main=col_main, col_tie=col_tie)
+                slab_area=slab_area, walls=wall_rows, others=others, rounding=rounding, col_main=col_main, col_tie=col_tie)
 
 
 def report_text(res):
@@ -183,7 +202,7 @@ def report_text(res):
     if res["walls"]:
         L += ["", "Bricks by wall:"]
         for w in res["walls"]:
-            L.append(f"- {w['Wall']}: {w['Bricks (net)']:,.0f} nos net, {w['Bricks (+wastage)']:,.0f} with wastage")
+            L.append(f"- {w['Wall']}: {w['Volume (cft)']:,.1f} cft, {w['Bricks (net)']:,.0f} nos net, {w['Bricks (+wastage)']:,.0f} with wastage")
         L.append(f"Total bricks: {o['b']:,} nos ({o['b']/1000:.2f} x 1000)")
     L += ["", f"Materials: Rs {res['material']:,.0f}", f"*Total cost: Rs {res['total']:,.0f}*"]
     return "\n".join(L)
