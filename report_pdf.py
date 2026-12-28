@@ -7,30 +7,27 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
-# --- COLORS SETTING ---
-BLUE = colors.HexColor("#0e5a8a")          # Table Header color
-HEADING_COLOR = colors.HexColor("#d4560f") # Headings aur Main Title ka color (Yahan se apni marzi ka color code badal sakte hain)
-ORANGE = colors.HexColor("#d4560f")        # Line bar color
 CONTACT = "civil.engr.fazal@outlook.com"
 
 
 def _table(data, widths=None, bold_last=False):
     t = Table(data, colWidths=widths, repeatRows=1)
     style = [
-        ("BACKGROUND", (0, 0), (-1, 0), BLUE),
-        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        # Header Row: Koi color nahi, sirf Bold aur Black text
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.black),
         ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
         ("FONTSIZE", (0, 0), (-1, -1), 8.5),
         ("ALIGN", (1, 0), (-1, -1), "RIGHT"),
-        ("GRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#b9c2c9")),
-        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f2f5f7")]),
-        ("TOPPADDING", (0, 0), (-1, -1), 3),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+        # Clean thin black/dark-grey borders (Koi row background color nahi)
+        ("GRID", (0, 0), (-1, -1), 0.4, colors.black),
+        ("LINEBELOW", (0, 0), (-1, 0), 1.0, colors.black),  # Header ke niche thori gehri line
+        ("TOPPADDING", (0, 0), (-1, -1), 4),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
     ]
     if bold_last:
         style += [
             ("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold"),
-            ("BACKGROUND", (0, -1), (-1, -1), colors.HexColor("#e7f0f6")),
+            ("LINEABOVE", (0, -1), (-1, -1), 0.8, colors.black),  # Total row ke upar clean line
         ]
     t.setStyle(TableStyle(style))
     return t
@@ -45,56 +42,57 @@ def build_pdf(res, note=None, project="", client="", show_rates=False):
         rightMargin=16 * mm,
         topMargin=14 * mm,
         bottomMargin=14 * mm,
-        title="Total Quantity and Cost Estimation - Engr. Fazal Wazir",
+        title="Quantity & Cost Report - Engr. Fazal Wazir",
         author="Engr. Fazal Wazir",
     )
     ss = getSampleStyleSheet()
 
-    # Tamam styles mein alignment=1 (Center) laga diya gaya hai
+    # Tamam styles: Pure Black & White + Center Aligned
     title = ParagraphStyle(
         "t",
         parent=ss["Title"],
         fontName="Helvetica-Bold",
-        fontSize=22,
-        leading=28,
-        textColor=HEADING_COLOR,
-        alignment=1,  # Center aligned
+        fontSize=20,
+        leading=26,
+        textColor=colors.black,
+        alignment=1,  # Center
         spaceAfter=4,
     )
     sub = ParagraphStyle(
         "s",
         parent=ss["Normal"],
         fontSize=10,
-        textColor=colors.HexColor("#5b6770"),
-        alignment=1,  # Center aligned
+        textColor=colors.black,
+        alignment=1,  # Center
     )
     h = ParagraphStyle(
         "h",
         parent=ss["Heading2"],
         fontName="Helvetica-Bold",
-        fontSize=12,
-        textColor=HEADING_COLOR,
-        alignment=1,  # Center aligned
-        spaceBefore=12,
-        spaceAfter=4,
+        fontSize=11.5,
+        textColor=colors.black,
+        alignment=1,  # Center
+        spaceBefore=14,
+        spaceAfter=5,
     )
     small = ParagraphStyle(
         "sm",
         parent=ss["Normal"],
         fontSize=8,
-        textColor=colors.HexColor("#5b6770"),
-        alignment=1,  # Center aligned
+        textColor=colors.black,
+        alignment=1,  # Center
     )
 
     o = res["order"]
     el = [
-        Paragraph("Total Quantity and Cost Estimation", title),
+        Paragraph("Quantity &amp; Cost Report", title),
         Paragraph("Prepared by: <b>Engr. Fazal Wazir</b>", sub),
         Paragraph(f"Contact: {CONTACT} &middot; Date: {date.today():%d %B %Y}", sub),
     ]
 
-    bar = Table([[""]], colWidths=[178 * mm], rowHeights=[2])
-    bar.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), ORANGE)]))
+    # Simple sleek black divider line
+    bar = Table([[""]], colWidths=[178 * mm], rowHeights=[1])
+    bar.setStyle(TableStyle([("LINEBELOW", (0, 0), (-1, -1), 1.0, colors.black)]))
     el += [Spacer(1, 4), bar]
 
     info = " | ".join(
