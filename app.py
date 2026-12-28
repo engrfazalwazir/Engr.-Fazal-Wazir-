@@ -12,13 +12,55 @@ st.set_page_config(page_title="Engr. Fazal Wazir Estimator", page_icon="🏗️"
 
 st.markdown(
     """
-<style>#MainMenu{visibility:hidden}footer{visibility:hidden}[data-testid="stToolbar"]{display:none}</style>
-<div style="background:#0e5a8a;color:#fff;padding:16px 20px;border-bottom:4px solid #d4560f;border-radius:4px">
-<div style="font-size:30px;font-weight:700;letter-spacing:1px;text-transform:uppercase">Engr. Fazal Wazir</div>
-<div style="opacity:.9">Civil quantity &amp; cost estimator: cement, sand, crush, bricks, steel</div>
-</div>""",
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+#MainMenu{visibility:hidden}footer{visibility:hidden}[data-testid="stToolbar"]{display:none}[data-testid="stHeader"]{display:none}
+html,body,[class*="css"],.stApp{font-family:'IBM Plex Sans',system-ui,sans-serif}
+.block-container{max-width:1000px;padding-top:1rem;padding-bottom:5rem}
+.fw-head{background:#0e5a8a;color:#fff;padding:16px 20px;border-bottom:4px solid #d4560f}
+.fw-brand{font-family:'Barlow Condensed',sans-serif;font-size:28px;font-weight:700;line-height:1;text-transform:uppercase;letter-spacing:1px}
+.fw-sub{opacity:.9;margin-top:4px;font-size:14px}
+h1,h2,h3{font-family:'Barlow Condensed',sans-serif!important;text-transform:uppercase;color:#0e5a8a!important;letter-spacing:.2px}
+.fw-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+@media (min-width:700px){.fw-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.fw-tile{background:#fbfbf8;border:1px solid #cfd4cc;border-left:4px solid #0e5a8a;padding:10px 12px;min-width:0}
+.fw-tile .k{font-size:12px;color:#5b6770;text-transform:uppercase;letter-spacing:.6px}
+.fw-tile .v{font-family:'Barlow Condensed',sans-serif;font-size:30px;font-weight:700;line-height:1.1;color:#17222b;overflow-wrap:anywhere}
+.fw-tile .u{font-size:12px;color:#5b6770}
+.fw-tile.total{grid-column:1/-1;border-left-color:#d4560f;background:#e7f0f6}
+.fw-tile.total .v{font-size:40px;color:#d4560f}
+.fw-scroll{overflow-x:auto;margin-bottom:12px}
+table.fw-res{border-collapse:collapse;width:100%;min-width:560px;font-size:14px;background:#fbfbf8;color:#17222b}
+.fw-res th,.fw-res td{padding:6px 8px;border-bottom:1px solid #cfd4cc;text-align:right;white-space:nowrap}
+.fw-res th:first-child,.fw-res td:first-child{text-align:left}
+.fw-res thead th{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:#5b6770}
+.fw-res tr.sum td{font-weight:600;border-top:2px solid #17222b}
+.fw-res tr.order td{font-weight:700;background:#e7f0f6}
+.fw-bar{position:fixed;left:0;right:0;bottom:0;background:#17222b;color:#eceee9;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px;z-index:999;font-size:14px}
+.fw-bar b{font-family:'Barlow Condensed',sans-serif;font-size:22px}
+</style>
+<div class="fw-head"><div class="fw-brand">Engr. Fazal Wazir</div>
+<div class="fw-sub">Civil quantity &amp; cost estimator &middot; cement, sand, crush, bricks, steel</div></div>""",
     unsafe_allow_html=True,
 )
+
+
+def fmt(n, d=0):
+    return f"{n:,.{d}f}"
+
+
+def tile(k, v, u, cls=""):
+    return f'<div class="fw-tile {cls}"><div class="k">{k}</div><div class="v">{v}</div><div class="u">{u}</div></div>'
+
+
+def html_table(headers, rows, last=None):
+    h = "<div class='fw-scroll'><table class='fw-res'><thead><tr>" + "".join(f"<th>{x}</th>" for x in headers) + "</tr></thead><tbody>"
+    for r in rows:
+        h += "<tr>" + "".join(f"<td>{x}</td>" for x in r) + "</tr>"
+    if last:
+        h += "<tr class='order'>" + "".join(f"<td>{x}</td>" for x in last) + "</tr>"
+    return h + "</tbody></table></div>"
+
 
 # ---------------- sample data ----------------
 SAMPLE = {
@@ -41,15 +83,24 @@ EMPTY_COLS = {
 }
 
 
+TEXT_COLS = {"name", "mix", "thk", "open", "sides", "unit"}
+
+
+def _blank_frame(k):
+    cols = EMPTY_COLS[k]
+    return pd.DataFrame({c: pd.Series(dtype="object" if c in TEXT_COLS else "float64") for c in cols})
+
+
 def load(kind):
     st.session_state["data"] = {k: pd.DataFrame(v, columns=EMPTY_COLS[k]) for k, v in SAMPLE.items()} if kind == "sample" \
-        else {k: pd.DataFrame(columns=c) for k, c in EMPTY_COLS.items()}
+        else {k: _blank_frame(k) for k in EMPTY_COLS}
     st.session_state["ver"] = st.session_state.get("ver", 0) + 1
 
 
 if "data" not in st.session_state:
     load("blank")
 data = st.session_state["data"]
+EDITED = {}
 ver = st.session_state["ver"]
 
 # ---------------- fixed settings and rates (owner only) ----------------
@@ -85,20 +136,46 @@ if mode == "Quick estimate":
     floors = int(q3.selectbox("Number of floors", [1, 2, 3], index=0))
     rooms = int(q4.number_input("Rooms on one floor (with kitchen and baths)", 1, 30, 6))
     plaster = st.checkbox("Include plaster on walls", value=True)
-    ht = 10.0
-    nx, ny = math.ceil(L / 13), math.ceil(W / 13)
+    with st.expander("Change standard sizes and steel (optional)"):
+        e1, e2, e3 = st.columns(3)
+        ht = e1.number_input("Wall height (ft)", 8.0, 20.0, 10.0, 0.5)
+        span = e2.number_input("Column spacing (ft)", 8.0, 25.0, 13.0, 0.5)
+        mix = e3.selectbox("Concrete mix", MIXC, index=1)
+        f1, f2, f3, f4 = st.columns(4)
+        colb = f1.number_input("Column width (in)", 6.0, 36.0, 9.0, 1.0)
+        colh = f2.number_input("Column depth (in)", 6.0, 36.0, 12.0, 1.0)
+        nb = int(f3.number_input("Column main bars", 4, 24, 6))
+        dia = f4.number_input("Main bar dia (mm)", 10.0, 32.0, 16.0, 2.0)
+        g1, g2 = st.columns(2)
+        td = g1.number_input("Tie dia (mm)", 6.0, 12.0, 8.0, 1.0)
+        sp = g2.number_input("Tie spacing (in)", 3.0, 12.0, 6.0, 1.0)
+        h1, h2, h3, h4 = st.columns(4)
+        ftsz = h1.number_input("Footing size (ft)", 2.0, 12.0, 4.0, 0.5)
+        ftt = h2.number_input("Footing thickness (in)", 6.0, 36.0, 12.0, 1.0)
+        fdep = h3.number_input("Excavation depth (ft)", 2.0, 15.0, 4.0, 0.5)
+        slab_t = h4.number_input("Slab thickness (in)", 4.0, 12.0, 5.0, 0.5)
+        i1, i2, i3, i4 = st.columns(4)
+        pbd = i1.number_input("Plinth beam depth (in)", 9.0, 36.0, 12.0, 1.0)
+        rbd = i2.number_input("Roof beam depth (in)", 9.0, 36.0, 15.0, 1.0)
+        bw = i3.number_input("Beam width (in)", 9.0, 18.0, 9.0, 1.0)
+        intl = i4.number_input("Internal wall per room (ft)", 4.0, 30.0, 12.0, 1.0)
+        j1, j2, j3 = st.columns(3)
+        st_foot = j1.number_input("Footing steel (% of concrete)", 0.1, 3.0, 0.8, 0.1)
+        st_beam = j2.number_input("Beam steel (% of concrete)", 0.1, 4.0, 1.5, 0.1)
+        st_slab = j3.number_input("Slab steel (% of concrete)", 0.1, 3.0, 0.8, 0.1)
+    nx, ny = math.ceil(L / span), math.ceil(W / span)
     ncol = (nx + 1) * (ny + 1)
     beam_len = (ny + 1) * L + (nx + 1) * W
-    fsz = 4.0 + 0.5 * (floors - 1)
+    fsz = ftsz + 0.5 * (floors - 1)
     tables = {
-        "foot": [dict(name="Footing", qty=ncol, l=fsz, w=fsz, t=12, dep=4, mix="1:2:4", st=0.8)],
-        "cols": [dict(name="Column", qty=ncol * floors, b=9, h=12, ht=ht, mix="1:2:4", nb=6, dia=16, td=8, sp=6)],
-        "beams": [dict(name="Plinth beam", len=beam_len, w=9, d=12, mix="1:2:4", st=1.5),
-                  dict(name="Floor/roof beams", len=beam_len * floors, w=9, d=15, mix="1:2:4", st=1.5)],
-        "slabs": [dict(name="Slabs", area=L * W * floors, t=5, mix="1:2:4", st=0.8)],
+        "foot": [dict(name="Footing", qty=ncol, l=fsz, w=fsz, t=ftt, dep=fdep, mix=mix, st=st_foot)],
+        "cols": [dict(name="Column", qty=ncol * floors, b=colb, h=colh, ht=ht, mix=mix, nb=nb, dia=dia, td=td, sp=sp)],
+        "beams": [dict(name="Plinth beam", len=beam_len, w=bw, d=pbd, mix=mix, st=st_beam),
+                  dict(name="Floor/roof beams", len=beam_len * floors, w=bw, d=rbd, mix=mix, st=st_beam)],
+        "slabs": [dict(name="Slabs", area=L * W * floors, t=slab_t, mix=mix, st=st_slab)],
         "walls": [dict(name="External wall 9 in", len=2 * (L + W) * floors, ht=ht, thk="9",
                        open=f"{floors}*(3*7)+{rooms * floors}*(4*4)", sides="2" if plaster else "0"),
-                  dict(name="Internal wall 4.5 in", len=rooms * 12 * floors, ht=ht, thk="4.5",
+                  dict(name="Internal wall 4.5 in", len=rooms * intl * floors, ht=ht, thk="4.5",
                        open=f"{rooms * floors}*(3*7)", sides="2" if plaster else "0")],
         "other": [],
     }
@@ -118,7 +195,7 @@ else:
         st.caption(help_text)
         df = st.data_editor(data[key], num_rows="dynamic", width="stretch",
                             column_config=cfg, key=f"ed-{key}-{ver}", hide_index=True)
-        data[key] = df
+        EDITED[key] = df
         return df
 
 
@@ -154,7 +231,7 @@ else:
                          "rate": N("Rate (Rs)", min_value=0)}, "Tiles, paint, doors, electrical: quantity times rate.")
 
     # ---------------- calculate ----------------
-    tables = {k: v.fillna("").to_dict("records") for k, v in data.items()}
+    tables = {k: EDITED.get(k, data[k]).fillna("").to_dict("records") for k in data}
     for k in ("foot", "cols", "beams", "slabs"):
         for r in tables[k]:
             if not r.get("mix"):
@@ -166,47 +243,53 @@ else:
 res = compute(tables, S, R)
 o = res["order"]
 
-st.divider()
 st.subheader("Result")
-st.metric("Total cost", f"Rs {res['total']:,.0f}",
-          f"Rs {res['total'] / res['slab_area']:,.0f} per sq ft of slab area" if res["slab_area"] else "Add a slab to see rate per sq ft",
-          delta_color="off")
-m = st.columns(5)
-m[0].metric("Cement", f"{o['c']:,}", "bags (50 kg)", delta_color="off")
-m[1].metric("Sand", f"{o['s']:,.0f}", "cft", delta_color="off")
-m[2].metric("Crush", f"{o['a']:,.0f}", "cft", delta_color="off")
-m[3].metric("Bricks", f"{o['b']:,}", "nos", delta_color="off")
-m[4].metric("Steel", f"{o['st']:,.0f}", f"kg ({o['st'] / 1000:.2f} tons)", delta_color="off")
-st.caption("All quantities include wastage.")
+per_sqft = f"Rs {fmt(res['total'] / res['slab_area'])} per sq ft of slab area" if res["slab_area"] else "Add a slab to see rate per sq ft"
+st.markdown(
+    '<div class="fw-tiles">'
+    + tile("Total cost", f"Rs {fmt(res['total'])}", per_sqft, "total")
+    + tile("Cement", fmt(o["c"]), "bags (50 kg), incl. wastage")
+    + tile("Sand", fmt(o["s"]), "cft, incl. wastage")
+    + tile("Crush", fmt(o["a"]), "cft, incl. wastage")
+    + tile("Bricks", fmt(o["b"]), "nos, incl. wastage")
+    + tile("Steel", fmt(o["st"]), f"kg ({o['st'] / 1000:.2f} tons), incl. wastage")
+    + "</div>",
+    unsafe_allow_html=True,
+)
 
-st.markdown("**Quantity of each item**")
+st.subheader("Quantity of each item")
 if res["rows"]:
-    bd = pd.DataFrame(res["rows"]).round(1)
-    t = res["tot"]
-    bd.loc[len(bd)] = ["Order quantity", None, "", o["c"], o["s"], o["a"], o["b"], o["st"]]
-    st.dataframe(bd.round(1), width="stretch", hide_index=True)
+    rows = [[r["Element"], f"{fmt(r['Qty'], 1)} {r['Unit']}", fmt(r["Cement_bags"], 1) if r["Cement_bags"] else "-",
+             fmt(r["Sand_cft"], 1) if r["Sand_cft"] else "-", fmt(r["Crush_cft"], 1) if r["Crush_cft"] else "-",
+             fmt(r["Bricks"]) if r["Bricks"] else "-", fmt(r["Steel_kg"]) if r["Steel_kg"] else "-"] for r in res["rows"]]
+    st.markdown(html_table(["Element", "Qty", "Cement bags", "Sand cft", "Crush cft", "Bricks", "Steel kg"], rows,
+                           ["Order quantity", "", fmt(o["c"]), fmt(o["s"]), fmt(o["a"]), fmt(o["b"]), fmt(o["st"])]),
+                unsafe_allow_html=True)
 else:
     st.info("Add footings, columns, beams, slabs or walls above.")
 
-st.markdown("**Bricks (number of bricks)**")
+st.subheader("Bricks")
 if res["walls"]:
-    bw = pd.DataFrame(res["walls"]).round(1)
-    tb = res["tot"]["b"]
-    st.dataframe(bw, width="stretch", hide_index=True)
-    b1, b2, b3, b4 = st.columns(4)
-    b1.metric("Bricks net", f"{tb:,.0f} nos")
-    b2.metric("Bricks to order (with wastage)", f"{o['b']:,} nos")
-    b3.metric("In thousands (x1000)", f"{o['b'] / 1000:,.2f}")
-    b4.metric("Bricks cost", f"Rs {o['b'] / 1000 * R['brick']:,.0f}")
+    wr = [[w["Wall"], f"{w['Thickness (in)']:g} in", fmt(w["Net area (sq ft)"]), fmt(w["Bricks (net)"]),
+           fmt(w["Bricks (+wastage)"]), f"{w['Bricks per sq ft']:.1f}", fmt(w["Bricks cost (Rs)"])] for w in res["walls"]]
+    st.markdown(html_table(["Wall", "Thick", "Net area sq ft", "Bricks net", "Bricks + wastage", "Per sq ft", "Cost (Rs)"], wr,
+                           ["Total", "", "", fmt(res["tot"]["b"]), fmt(o["b"]), "",
+                            fmt(o["b"] / 1000 * R["brick"])]), unsafe_allow_html=True)
 else:
     st.info("Add brick walls above to see the number of bricks.")
 
-st.markdown("**Cost sheet**")
-cs = pd.DataFrame([c for c in res["costs"] if c["Qty"] or c["Amount"]])
-if not cs.empty:
-    st.dataframe(cs.drop(columns=["Rate"]).round(2), width="stretch", hide_index=True)
-st.write(f"Materials: **Rs {res['material']:,.0f}**  |  Grand total: **Rs {res['total']:,.0f}**")
+st.subheader("Cost sheet")
+cr = [[c["Item"], fmt(c["Qty"], 2), c["Unit"], fmt(c["Amount"])] for c in res["costs"] if c["Qty"] or c["Amount"]]
+if cr:
+    st.markdown(html_table(["Item", "Quantity", "Unit", "Amount (Rs)"], cr,
+                           ["Total", "", "", fmt(res["total"])]), unsafe_allow_html=True)
+st.write(f"Materials: **Rs {fmt(res['material'])}**")
 st.caption("Estimate only. Final quantities depend on drawings and site conditions.")
+st.markdown(
+    f'<div class="fw-bar"><span>Total <b>Rs {fmt(res["total"])}</b></span>'
+    f'<span>{fmt(o["c"])} bags | {fmt(o["b"])} bricks | {fmt(o["st"])} kg</span></div>',
+    unsafe_allow_html=True,
+)
 
 rep = report_text(res)
 st.download_button("📄 Download PDF report", data=build_pdf(res, note, project, client, SHOW_RATES), file_name="Engr-Fazal-Wazir-Estimate.pdf",
@@ -235,4 +318,4 @@ if st.button("Email me the PDF report"):
 with st.expander("Report text (copy)"):
     st.code(rep, language=None)
 
-st.caption("Engr. Fazal Wazir · Quantity estimator")
+st.caption("Engr. Fazal Wazir · Quantity estimator · version 28-Dec-A")
