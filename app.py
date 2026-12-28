@@ -120,7 +120,7 @@ def secret_flag(name, default=False):
         return default
 
 
-SHOW_RATES = secret_flag("show_rates", False)
+SHOW_RATES = secret_flag("show_rates", True)
 pc1, pc2 = st.columns(2)
 project = pc1.text_input("Project name (optional)", key="project")
 client = pc2.text_input("Prepared for (optional)", key="client")
@@ -270,10 +270,12 @@ else:
 
 st.subheader("Bricks")
 if res["walls"]:
-    wr = [[w["Wall"], f"{w['Thickness (in)']:g} in", fmt(w["Net area (sq ft)"]), fmt(w["Bricks (net)"]),
+    wr = [[w["Wall"], f"{w['Thickness (in)']:g} in", fmt(w["Net area (sq ft)"]), fmt(w["Volume (cft)"], 1), fmt(w["Bricks (net)"]),
            fmt(w["Bricks (+wastage)"]), f"{w['Bricks per sq ft']:.1f}", fmt(w["Bricks cost (Rs)"])] for w in res["walls"]]
-    st.markdown(html_table(["Wall", "Thick", "Net area sq ft", "Bricks net", "Bricks + wastage", "Per sq ft", "Cost (Rs)"], wr,
-                           ["Total", "", "", fmt(res["tot"]["b"]), fmt(o["b"]), "",
+    tvol = sum(w["Volume (cft)"] for w in res["walls"])
+    st.markdown(html_table(["Wall", "Thick", "Net area sq ft", "Brick volume cft", "Number of bricks (net)", "Bricks + wastage",
+                            "Per sq ft", "Cost (Rs)"], wr,
+                           ["Total", "", "", fmt(tvol, 1), fmt(res["tot"]["b"]), fmt(o["b"]), "",
                             fmt(o["b"] / 1000 * R["brick"])]), unsafe_allow_html=True)
 else:
     st.info("Add brick walls above to see the number of bricks.")
@@ -318,4 +320,4 @@ if st.button("Email me the PDF report"):
 with st.expander("Report text (copy)"):
     st.code(rep, language=None)
 
-st.caption("Engr. Fazal Wazir · Quantity estimator · version 28-Dec-A")
+st.caption("Engr. Fazal Wazir · Quantity estimator · version 28-Dec-C")
