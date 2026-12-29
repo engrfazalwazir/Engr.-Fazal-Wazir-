@@ -4,9 +4,9 @@ import urllib.parse
 import pandas as pd
 import streamlit as st
 
-import pdf_import as pdf
+import dxf_import as dxf
 from emailer import OWNER, error_code, send_report, smtp_settings, valid_email
-from report_pdf import build_pdf
+from report_dxf import build_dxf
 from calc import DEFAULT_R, DEFAULT_S, MIXC, MIXM, compute, report_text
 from lang import UR as UR_WORDS, make_t
 from rates import PROVINCES, get_rates
@@ -23,9 +23,9 @@ with menu:
 UR = lang_choice == "اردو"
 T = make_t("ur" if UR else "en")
 with menu:
-    st.markdown(f"**{T('Upload drawing (pdf)')}**")
-    drawing = st.file_uploader(T("Upload drawing (pdf)"), type=["pdf", "dwg"], label_visibility="collapsed", key="drawing")
-    st.caption(T("AutoCAD drawing: use Save As and choose pdf. The reading appears on the main page."))
+    st.markdown(f"**{T('Upload drawing (dxf)')}**")
+    drawing = st.file_uploader(T("Upload drawing (dxf)"), type=["dxf", "dwg"], label_visibility="collapsed", key="drawing")
+    st.caption(T("AutoCAD drawing: use Save As and choose dxf. The reading appears on the main page."))
     st.divider()
     report_menu = st.container()  # filled after the calculation
     st.divider()
@@ -188,12 +188,12 @@ def load_drawing(tables_from_drawing):
 
 @st.cache_data(show_spinner=False, max_entries=3)
 def read_drawing(raw):
-    return pdf.read_pdf(raw)
+    return dxf.read_dxf(raw)
 
 
 def drawing_panel(file):
     if file.name.lower().endswith(".dwg"):
-        st.warning(T("DWG files cannot be read. In AutoCAD use Save As, choose PDF, then upload the PDF file."))
+        st.warning(T("DWG files cannot be read. In AutoCAD use Save As, choose dxf, then upload the dxf file."))
         return
     if file.size > 15 * 1024 * 1024:
         st.error(T("The file is larger than 15 MB. Keep only the needed layers and save again."))
@@ -201,15 +201,15 @@ def drawing_panel(file):
     try:
         unit_in_file, layers = read_drawing(file.getvalue())
     except Exception:
-        st.error(T("This drawing could not be read. Save it again as PDF and retry."))
+        st.error(T("This drawing could not be read. Save it again as dxf and retry."))
         return
     if not layers:
         st.error(T("No lines or shapes were found in this drawing."))
         return
     fid = file.file_id
-    units = list(pdf.UNITS)
+    units = list(dxf.UNITS)
     unit = st.selectbox(T("Unit used in the drawing"), units, index=units.index(unit_in_file) if unit_in_file else None,
-                        placeholder=T("Choose unit"), key=f"pdf-unit-{fid}")
+                        placeholder=T("Choose unit"), key=f"dxf-unit-{fid}")
     if unit_in_file:
         st.caption(T("The file says its unit is: {u}. Check the size below.").format(u=unit_in_file))
     else:
@@ -218,11 +218,11 @@ def drawing_panel(file):
         return
 
     names = sorted(layers)
-    guess = pdf.guess_layers(names)
+    guess = dxf.guess_layers(names)
     labels = {"foot": "Footing layers", "cols": "Column layers", "beams": "Beam layers", "slabs": "Slab layers",
               "wall9": "9 in wall layers", "wall45": "4.5 in wall layers"}
     cols = st.columns(2)
-    pick = {k: cols[i % 2].multiselect(T(v), names, default=guess[k], key=f"pdf-{k}-{fid}") for i, (k, v) in enumerate(labels.items())}
+    pick = {k: cols[i % 2].multiselect(T(v), names, default=guess[k], key=f"dxf-{k}-{fid}") for i, (k, v) in enumerate(labels.items())}
     chosen = [n for v in pick.values() for n in v]
     if not chosen:
         st.info(T("Choose which layers hold footings, columns, beams, slabs and walls."))
@@ -233,43 +233,43 @@ def drawing_panel(file):
 
     faces = [T("Single centre line"), T("Two lines (both faces)")]
     a, b = st.columns(2)
-    wall_two = a.radio(T("Walls are drawn as"), faces, index=1, key=f"pdf-wf-{fid}") == faces[1]
-    beam_two = b.radio(T("Beams are drawn as"), faces, index=1, key=f"pdf-bf-{fid}") == faces[1]
+    wall_two = a.radio(T("Walls are drawn as"), faces, index=1, key=f"dxf-wf-{fid}") == faces[1]
+    beam_two = b.radio(T("Beams are drawn as"), faces, index=1, key=f"dxf-bf-{fid}") == faces[1]
     st.caption(T("A plan does not show heights and thickness. Enter them here (feet and inches)."))
     a, b, c, d = st.columns(4)
-    wall_ht = a.number_input(T("Wall height (ft)"), 1.0, 30.0, 10.0, 0.5, key="pdf_wall_ht")
-    col_ht = b.number_input(T("Column height (ft)"), 1.0, 60.0, 10.0, 0.5, key="pdf_col_ht")
-    slab_t = c.number_input(T("Slab thickness (in)"), 3.0, 18.0, 5.0, 0.5, key="pdf_slab_t")
-    beam_d = d.number_input(T("Beam depth (in)"), 6.0, 48.0, 15.0, 1.0, key="pdf_beam_d")
+    wall_ht = a.number_input(T("Wall height (ft)"), 1.0, 30.0, 10.0, 0.5, key="dxf_wall_ht")
+    col_ht = b.number_input(T("Column height (ft)"), 1.0, 60.0, 10.0, 0.5, key="dxf_col_ht")
+    slab_t = c.number_input(T("Slab thickness (in)"), 3.0, 18.0, 5.0, 0.5, key="dxf_slab_t")
+    beam_d = d.number_input(T("Beam depth (in)"), 6.0, 48.0, 15.0, 1.0, key="dxf_beam_d")
     a, b, c, d = st.columns(4)
-    foot_t = a.number_input(T("Footing thickness (in)"), 6.0, 48.0, 12.0, 1.0, key="pdf_foot_t")
-    foot_dep = b.number_input(T("Excavation depth (ft)"), 1.0, 20.0, 4.0, 0.5, key="pdf_foot_dep")
-    beam_w = c.number_input(T("Beam width (in)"), 6.0, 36.0, 9.0, 1.0, key="pdf_beam_w")
-    openings = d.number_input(T("Total openings, all walls (sq ft)"), 0.0, 100000.0, 0.0, 10.0, key="pdf_open")
+    foot_t = a.number_input(T("Footing thickness (in)"), 6.0, 48.0, 12.0, 1.0, key="dxf_foot_t")
+    foot_dep = b.number_input(T("Excavation depth (ft)"), 1.0, 20.0, 4.0, 0.5, key="dxf_foot_dep")
+    beam_w = c.number_input(T("Beam width (in)"), 6.0, 36.0, 9.0, 1.0, key="dxf_beam_w")
+    openings = d.number_input(T("Total openings, all walls (sq ft)"), 0.0, 100000.0, 0.0, 10.0, key="dxf_open")
 
     out = {"foot": [], "cols": [], "beams": [], "slabs": [], "walls": []}
     found, ignored = [], 0
-    rects, skip = pdf.rectangles(layers, pick["foot"], unit)
+    rects, skip = dxf.rectangles(layers, pick["foot"], unit)
     ignored += skip
     for i, (s, l, n) in enumerate(rects, 1):
         out["foot"].append(dict(name=f"F{i}", qty=n, l=round(l, 3), w=round(s, 3), t=foot_t, dep=foot_dep, mix="1:2:4", st=0.8))
         found.append([T("Footings"), f"F{i}: {n} × ({l:.2f} ft × {s:.2f} ft)"])
-    rects, skip = pdf.rectangles(layers, pick["cols"], unit)
+    rects, skip = dxf.rectangles(layers, pick["cols"], unit)
     ignored += skip
     for i, (s, l, n) in enumerate(rects, 1):
         out["cols"].append(dict(name=f"C{i}", qty=n, b=round(s * 12, 2), h=round(l * 12, 2), ht=col_ht, mix="1:2:4",
                                 nb=6, dia=16.0, td=8.0, sp=6.0))
         found.append([T("Columns"), f"C{i}: {n} × ({s * 12:.1f} in × {l * 12:.1f} in)"])
-    slabs, skip = pdf.areas(layers, pick["slabs"], unit)
+    slabs, skip = dxf.areas(layers, pick["slabs"], unit)
     ignored += skip
     for i, ar in enumerate(slabs, 1):
         out["slabs"].append(dict(name=f"S{i}", area=round(ar, 1), t=slab_t, mix="1:2:4", st=0.8))
         found.append([T("Slabs"), f"S{i}: {ar:,.1f} sq ft"])
-    blen = pdf.length(layers, pick["beams"], unit, beam_two)
+    blen = dxf.length(layers, pick["beams"], unit, beam_two)
     if blen:
         out["beams"].append(dict(name="Beams", len=round(blen, 1), w=beam_w, d=beam_d, mix="1:2:4", st=1.5))
         found.append([T("Beams"), f"{blen:,.1f} ft"])
-    wlen = {k: pdf.length(layers, pick[k], unit, wall_two) for k in ("wall9", "wall45")}
+    wlen = {k: dxf.length(layers, pick[k], unit, wall_two) for k in ("wall9", "wall45")}
     total_len = sum(wlen.values())
     for key, thk, label in (("wall9", "9", "Wall 9 in"), ("wall45", "4.5", "Wall 4.5 in")):
         if wlen[key]:
@@ -277,7 +277,7 @@ def drawing_panel(file):
             out["walls"].append(dict(name=label, len=round(wlen[key], 1), ht=wall_ht, thk=thk, open=f"{share:.1f}", sides="2"))
             found.append([T("Walls & plaster"), f"{thk} in: {wlen[key]:,.1f} ft"])
 
-    wft, hft = pdf.extents(layers, chosen, unit)
+    wft, hft = dxf.extents(layers, chosen, unit)
     st.info(T("Size of the chosen layers: {w} ft x {h} ft. Compare it with the dimensions on your drawing.").format(
         w=f"{wft:,.1f}", h=f"{hft:,.1f}"))
     if ignored:
@@ -286,7 +286,7 @@ def drawing_panel(file):
         st.warning(T("Nothing could be measured on the chosen layers."))
         return
     st.markdown(html_table([T("Item"), T("Quantity")], found), unsafe_allow_html=True)
-    ok = st.checkbox(T("I checked: the size and unit are correct"), key=f"pdf-ok-{fid}-{unit}")
+    ok = st.checkbox(T("I checked: the size and unit are correct"), key=f"dxf-ok-{fid}-{unit}")
     st.button(T("Use these values (replaces the detailed tables)"), disabled=not ok, on_click=load_drawing, args=(out,), type="primary")
 
 
@@ -473,12 +473,12 @@ st.markdown(
 )
 
 rep = report_text(res, PROV_NAME, T)
-pdf_bytes = build_pdf(res, note, project, client, SHOW_RATES, PROV_NAME, "ur" if UR else "en")
+dxf_bytes = build_dxf(res, note, project, client, SHOW_RATES, PROV_NAME, "ur" if UR else "en")
 with report_menu:
-    st.download_button(T("📄 Download PDF report"), data=pdf_bytes,
-                       file_name="Engr-Fazal-Wazir-BOQ-Urdu.pdf" if UR else "Engr-Fazal-Wazir-BOQ.pdf", mime="application/pdf")
+    st.download_button(T("📄 Download dxf report"), data=dxf_bytes,
+                       file_name="Engr-Fazal-Wazir-BOQ-Urdu.dxf" if UR else "Engr-Fazal-Wazir-BOQ.dxf", mime="application/dxf")
     st.link_button(T("📲 Send report on WhatsApp"), "https://wa.me/?text=" + urllib.parse.quote(rep))
-    with st.expander(T("Email me the PDF report")):
+    with st.expander(T("Email me the dxf report")):
         mail_to = st.text_input(T("Your email address"), key="mail_to", placeholder="name@example.com")
         st.caption(T("Your email is used only to send you this report. A copy goes to Engr. Fazal Wazir."))
         if st.button(T("Send email")):
@@ -488,14 +488,14 @@ with report_menu:
             elif not valid_email(mail_to):
                 st.error(T("Please enter a valid email address."))
             elif cfg is None:
-                st.info(T("Email sending is not available right now. Please download the PDF."))
+                st.info(T("Email sending is not available right now. Please download the dxf."))
             else:
                 try:
-                    send_report(cfg, mail_to, pdf_bytes, "Engr-Fazal-Wazir-BOQ-Urdu.pdf" if UR else "Engr-Fazal-Wazir-BOQ.pdf", rep)
+                    send_report(cfg, mail_to, dxf_bytes, "Engr-Fazal-Wazir-BOQ-Urdu.dxf" if UR else "Engr-Fazal-Wazir-BOQ.dxf", rep)
                     st.session_state["sent"] = st.session_state.get("sent", 0) + 1
                     st.success(T("Report sent to {e}. Please check your inbox and spam folder.").format(e=mail_to.strip()))
                 except Exception as exc:
-                    st.error(T("Could not send the email. Please download the PDF instead.") + f" ({error_code(exc)})")
+                    st.error(T("Could not send the email. Please download the dxf instead.") + f" ({error_code(exc)})")
     with st.expander(T("Report text (copy)")):
         st.code(rep, language=None)
 
