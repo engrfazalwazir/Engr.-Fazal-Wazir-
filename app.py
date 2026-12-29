@@ -4,6 +4,7 @@ import urllib.parse
 import pandas as pd
 import streamlit as st
 
+from auth import require_login
 from emailer import send_report, smtp_settings, valid_email
 from report_pdf import build_pdf
 from calc import DEFAULT_R, DEFAULT_S, MIXC, MIXM, compute, report_text
@@ -143,6 +144,7 @@ def secret_flag(name, default=False):
 
 
 SHOW_RATES = secret_flag("show_rates", True)
+USER_EMAIL = require_login(T, st.secrets)  # stops here until the visitor has logged in (if login is configured)
 pc1, pc2 = st.columns(2)
 project = pc1.text_input(T("Project name (optional)"), key="project")
 client = pc2.text_input(T("Prepared for (optional)"), key="client")
