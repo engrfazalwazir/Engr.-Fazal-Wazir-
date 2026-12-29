@@ -294,7 +294,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-st.subheader(T("Quantity of each item"))
+st.subheader(T("Quantity of items"))
 if res["rows"]:
     rows = [[T(r["Element"]), f"{fmt(r['Qty'], 1)} {r['Unit']}", fmt(r["Cement_bags"], 1) if r["Cement_bags"] else "-",
              fmt(r["Sand_cft"], 1) if r["Sand_cft"] else "-", fmt(r["Crush_cft"], 1) if r["Crush_cft"] else "-",
@@ -333,7 +333,7 @@ st.markdown(
 rep = report_text(res, PROV_NAME, T)
 pdf_bytes = build_pdf(res, note, project, client, SHOW_RATES, PROV_NAME, "ur" if UR else "en")
 st.download_button(T("📄 Download PDF report"), data=pdf_bytes,
-                   file_name="Engr-Fazal-Wazir-Estimate-Urdu.pdf" if UR else "Engr-Fazal-Wazir-Estimate.pdf", mime="application/pdf")
+                   file_name="Engr-Fazal-Wazir-BOQ-Urdu.pdf" if UR else "Engr-Fazal-Wazir-BOQ.pdf", mime="application/pdf")
 st.link_button(T("📲 Send report on WhatsApp"), "https://wa.me/?text=" + urllib.parse.quote(rep))
 st.markdown(f"**{T('Email the PDF')}**")
 mail_to = st.text_input(T("Your email address"), key="mail_to", placeholder="name@example.com")
@@ -348,7 +348,7 @@ if st.button(T("Email me the PDF report")):
         st.info(T("Email sending is not available right now. Please download the PDF."))
     else:
         try:
-            send_report(cfg, mail_to, pdf_bytes, "Engr-Fazal-Wazir-Estimate-Urdu.pdf" if UR else "Engr-Fazal-Wazir-Estimate.pdf", rep)
+            send_report(cfg, mail_to, pdf_bytes, "Engr-Fazal-Wazir-Estimate-Urdu.pdf" if UR else "Engr-Fazal-Wazir-BOQ.pdf", rep)
             st.session_state["sent"] = st.session_state.get("sent", 0) + 1
             st.success(T("Report sent to {e}. Please check your inbox and spam folder.").format(e=mail_to.strip()))
         except Exception:
@@ -357,4 +357,4 @@ if st.button(T("Email me the PDF report")):
 with st.expander(T("Report text (copy)")):
     st.code(rep, language=None)
 
-st.caption(f"Engr. Fazal Wazir · {T('Quantity estimator')} · version {VERSION}")
+st.caption(f"Engr. Fazal Wazir BOQ · {T('Quantity estimator')} · version {VERSION}")
