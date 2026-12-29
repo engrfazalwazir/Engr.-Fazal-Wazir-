@@ -13,7 +13,7 @@ from rates import PROVINCES, get_rates
 
 VERSION = "29-Dec-B"
 
-st.set_page_config(page_title="Engr. Fazal Wazir BOQ Estimator", page_icon="🏗️", layout="wide")
+st.set_page_config(page_title="Engr. Fazal Wazir BOQ ", page_icon="🏗️", layout="wide")
 
 # ---------------- three-line menu, top left ----------------
 with st.container(key="fwmenu"):
@@ -85,7 +85,7 @@ table.fw-res{border-collapse:collapse;width:100%;min-width:560px;font-size:14px;
 .fw-bar b{font-family:'Barlow Condensed',sans-serif;font-size:22px}
 </style>
 <div class="fw-head"><div class="fw-brand">Engr. Fazal Wazir BOQ</div>
-<div class="fw-sub">__SUB__</div></div>""".replace("__SUB__", T("Civil quantity & cost estimator · cement, sand, crush, bricks, steel").replace("&", "&amp;")),
+<div class="fw-sub">__SUB__</div></div>""".replace("__SUB__", T("Civil quantity & cost estimation · cement, sand, crush, bricks, steel").replace("&", "&amp;")),
     unsafe_allow_html=True,
 )
 
@@ -152,7 +152,7 @@ ver = st.session_state["ver"]
 # Users never see or change these. Rates come from Streamlit Secrets ([rates] section), so they are not in the GitHub code.
 S = dict(DEFAULT_S)
 
-# ---------------- mode: quick estimate or detailed BOQ (both open to everyone) ----------------
+# ---------------- mode: Approximate or detail  BOQ (both open to everyone) ----------------
 def secret_flag(name, default=False):
     try:
         return bool(st.secrets[name])
@@ -356,7 +356,7 @@ if mode == "quick":
     }
     note = T("Quick estimate for a {L} x {W} ft building, {f} floor(s), {r} rooms per floor.").format(L=f"{L:g}", W=f"{W:g}", f=floors, r=rooms)
     st.caption(T("This is a quick estimate with standard sizes. For an exact estimate from your drawings, "
-                 "contact Engr. Fazal Wazir BOQ: civil.engr.fazal@outlook.com"))
+                 "contact Engr. Fazal Wazir: civil.engr.fazal@outlook.com"))
 else:
     # ---------------- input tabs ----------------
     st.subheader(T("Enter your quantities"))
@@ -476,11 +476,11 @@ rep = report_text(res, PROV_NAME, T)
 pdf_bytes = build_pdf(res, note, project, client, SHOW_RATES, PROV_NAME, "ur" if UR else "en")
 with report_menu:
     st.download_button(T("📄 Download PDF report"), data=pdf_bytes,
-                       file_name="Engr-Fazal-Wazir-Estimate-Urdu.pdf" if UR else "Engr-Fazal-Wazir-Estimate.pdf", mime="application/pdf")
+                       file_name="Engr-Fazal-Wazir-BOQ-Urdu.pdf" if UR else "Engr-Fazal-Wazir-BOQ.pdf", mime="application/pdf")
     st.link_button(T("📲 Send report on WhatsApp"), "https://wa.me/?text=" + urllib.parse.quote(rep))
     with st.expander(T("Email me the PDF report")):
         mail_to = st.text_input(T("Your email address"), key="mail_to", placeholder="name@example.com")
-        st.caption(T("Your email is used only to send you this report. A copy goes to Engr. Fazal Wazir BOQ."))
+        st.caption(T("Your email is used only to send you this report. A copy goes to Engr. Fazal Wazir."))
         if st.button(T("Send email")):
             cfg = smtp_settings(st.secrets)
             if st.session_state.get("sent", 0) >= 3:
@@ -491,7 +491,7 @@ with report_menu:
                 st.info(T("Email sending is not available right now. Please download the PDF."))
             else:
                 try:
-                    send_report(cfg, mail_to, pdf_bytes, "Engr-Fazal-Wazir-Estimate-Urdu.pdf" if UR else "Engr-Fazal-Wazir-Estimate.pdf", rep)
+                    send_report(cfg, mail_to, pdf_bytes, "Engr-Fazal-Wazir-BOQ-Urdu.pdf" if UR else "Engr-Fazal-Wazir-BOQ.pdf", rep)
                     st.session_state["sent"] = st.session_state.get("sent", 0) + 1
                     st.success(T("Report sent to {e}. Please check your inbox and spam folder.").format(e=mail_to.strip()))
                 except Exception as exc:
@@ -499,4 +499,4 @@ with report_menu:
     with st.expander(T("Report text (copy)")):
         st.code(rep, language=None)
 
-st.caption(f"Engr. Fazal Wazir BOQ · {T('Quantity estimator')} · version {VERSION}")
+st.caption(f"Engr. Fazal Wazir BOQ · {T('Quantity BOQ')} · version {VERSION}")
