@@ -1,0 +1,5 @@
+streamlit>=1.42
+pandas
+reportlab
+arabic-reshaper
+python-bidi
