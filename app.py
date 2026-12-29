@@ -13,7 +13,7 @@ from rates import PROVINCES, get_rates
 
 VERSION = "29-Dec-A"
 
-st.set_page_config(page_title="Engr. Fazal Wazir Estimator", page_icon="🏗️", layout="wide")
+st.set_page_config(page_title="Engr. Fazal Wazir BOQ", page_icon="🏗️", layout="wide")
 
 lang_choice = st.radio("Language / زبان", ["English", "اردو"], horizontal=True, key="lang")
 UR = lang_choice == "اردو"
@@ -152,19 +152,19 @@ province = st.selectbox(T("Project location (province)"), list(PROVINCES), index
                         format_func=lambda k: PROVINCES[k][1], placeholder=T("Choose province"))
 if province is None:
     st.info(T("Please choose the project province first. The rates of that province are used for the estimate."))
-    st.caption(f"Engr. Fazal Wazir · version {VERSION}")
+    st.caption(f"Engr. Fazal Wazir BOQ · version {VERSION}")
     st.stop()
 PROV_NAME = PROVINCES[province][0]
 R, rate_src = get_rates(province, st.secrets)
 mode = st.radio(T("How do you want to enter the work?"), ["quick", "detailed"], horizontal=True,
-                format_func=lambda m: T("Quick estimate") if m == "quick" else T("Detailed (engineer)"), key="mode")
+                format_func=lambda m: T("Approximate Estimates") if m == "quick" else T("Detail Input (Engineer)"), key="mode")
 
 note = None
 if mode == "quick":
-    st.subheader(T("Answer 5 simple questions"))
+    st.subheader(T("Put required detail"))
     q1, q2 = st.columns(2)
-    L = q1.number_input(T("Building length (ft)"), 10.0, 200.0, 45.0, 1.0, key="q_building_length_ft")
-    W = q2.number_input(T("Building width (ft)"), 10.0, 200.0, 25.0, 1.0, key="q_building_width_ft")
+    L = q1.number_input(T("Plot length (ft)"), 10.0, 200.0, 45.0, 1.0, key="q_plot_length_ft")
+    W = q2.number_input(T("Plot width (ft)"), 10.0, 200.0, 25.0, 1.0, key="q_plot_width_ft")
     q3, q4 = st.columns(2)
     floors = int(q3.selectbox(T("Number of floors"), [1, 2, 3], index=0, key="q_floors"))
     rooms = int(q4.number_input(T("Rooms on one floor (with kitchen and baths)"), 1, 30, 6, key="q_rooms"))
