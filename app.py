@@ -13,7 +13,7 @@ from rates import PROVINCES, get_rates
 
 VERSION = "29-Dec-B"
 
-st.set_page_config(page_title="Engr. Fazal Wazir Estimator", page_icon="🏗️", layout="wide")
+st.set_page_config(page_title="Engr. Fazal Wazir BOQ Estimator", page_icon="🏗️", layout="wide")
 
 # ---------------- three-line menu, top left ----------------
 with st.container(key="fwmenu"):
@@ -30,7 +30,7 @@ with menu:
     report_menu = st.container()  # filled after the calculation
     st.divider()
     st.markdown(f"**{T('Contact')}**")
-    st.markdown(f"Engr. Fazal Wazir  \n[{OWNER}](mailto:{OWNER})")
+    st.markdown(f"Engr. Fazal Wazir BOQ  \n[{OWNER}](mailto:{OWNER})")
     st.caption(T("For any question or an exact estimate from your drawings, email me."))
     st.markdown("[Hosted with Streamlit](https://streamlit.io)")
 
@@ -84,7 +84,7 @@ table.fw-res{border-collapse:collapse;width:100%;min-width:560px;font-size:14px;
 .fw-bar{position:fixed;left:0;right:0;bottom:0;background:#17222b;color:#eceee9;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px;z-index:999;font-size:14px}
 .fw-bar b{font-family:'Barlow Condensed',sans-serif;font-size:22px}
 </style>
-<div class="fw-head"><div class="fw-brand">Engr. Fazal Wazir</div>
+<div class="fw-head"><div class="fw-brand">Engr. Fazal Wazir BOQ</div>
 <div class="fw-sub">__SUB__</div></div>""".replace("__SUB__", T("Civil quantity & cost estimator · cement, sand, crush, bricks, steel").replace("&", "&amp;")),
     unsafe_allow_html=True,
 )
@@ -172,7 +172,7 @@ if province is None:
     if drawing is not None:
         st.success(T("Drawing received. Choose the province to read it."))
     st.info(T("Please choose the project province first. The rates of that province are used for the estimate."))
-    st.caption(f"Engr. Fazal Wazir · version {VERSION}")
+    st.caption(f"Engr. Fazal Wazir BOQ · version {VERSION}")
     st.stop()
 PROV_NAME = PROVINCES[province][0]
 R, rate_src = get_rates(province, st.secrets)
@@ -356,7 +356,7 @@ if mode == "quick":
     }
     note = T("Quick estimate for a {L} x {W} ft building, {f} floor(s), {r} rooms per floor.").format(L=f"{L:g}", W=f"{W:g}", f=floors, r=rooms)
     st.caption(T("This is a quick estimate with standard sizes. For an exact estimate from your drawings, "
-                 "contact Engr. Fazal Wazir: civil.engr.fazal@outlook.com"))
+                 "contact Engr. Fazal Wazir BOQ: civil.engr.fazal@outlook.com"))
 else:
     # ---------------- input tabs ----------------
     st.subheader(T("Enter your quantities"))
@@ -480,7 +480,7 @@ with report_menu:
     st.link_button(T("📲 Send report on WhatsApp"), "https://wa.me/?text=" + urllib.parse.quote(rep))
     with st.expander(T("Email me the PDF report")):
         mail_to = st.text_input(T("Your email address"), key="mail_to", placeholder="name@example.com")
-        st.caption(T("Your email is used only to send you this report. A copy goes to Engr. Fazal Wazir."))
+        st.caption(T("Your email is used only to send you this report. A copy goes to Engr. Fazal Wazir BOQ."))
         if st.button(T("Send email")):
             cfg = smtp_settings(st.secrets)
             if st.session_state.get("sent", 0) >= 3:
@@ -499,4 +499,4 @@ with report_menu:
     with st.expander(T("Report text (copy)")):
         st.code(rep, language=None)
 
-st.caption(f"Engr. Fazal Wazir · {T('Quantity estimator')} · version {VERSION}")
+st.caption(f"Engr. Fazal Wazir BOQ · {T('Quantity estimator')} · version {VERSION}")
