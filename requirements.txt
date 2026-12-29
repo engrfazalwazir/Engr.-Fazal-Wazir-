@@ -1,0 +1,6 @@
+streamlit>=1.50
+pandas
+reportlab
+arabic-reshaper
+python-bidi
+ezdxf>=1.1
