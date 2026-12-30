@@ -299,14 +299,14 @@ else:
     st.session_state.pop("drawing_loaded", None)
 
 mode = st.radio(T("How do you want to enter the work?"), ["quick", "detailed"], horizontal=True,
-                format_func=lambda m: T("Quick estimate") if m == "quick" else T("Detailed (engineer)"), key="mode")
+                format_func=lambda m: T("Aprroximate Estimation") if m == "quick" else T("Detail engineering design DED (Engineer)"), key="mode")
 
 note = None
 if mode == "quick":
-    st.subheader(T("Answer 5 simple questions"))
+    st.subheader(T("Fill the required blanks from your DED"))
     q1, q2 = st.columns(2)
-    L = q1.number_input(T("Building length (ft)"), 10.0, 200.0, 45.0, 1.0, key="q_building_length_ft")
-    W = q2.number_input(T("Building width (ft)"), 10.0, 200.0, 25.0, 1.0, key="q_building_width_ft")
+    L = q1.number_input(T("Plot length (ft)"), 10.0, 200.0, 45.0, 1.0, key="q_plot_length_ft")
+    W = q2.number_input(T("Plot width (ft)"), 10.0, 200.0, 25.0, 1.0, key="q_plot_width_ft")
     q3, q4 = st.columns(2)
     floors = int(q3.selectbox(T("Number of floors"), [1, 2, 3], index=0, key="q_floors"))
     rooms = int(q4.number_input(T("Rooms on one floor (with kitchen and baths)"), 1, 30, 6, key="q_rooms"))
@@ -436,7 +436,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-st.subheader(T("Quantity of each item"))
+st.subheader(T("Quantity of items"))
 if res["rows"]:
     rows = [[T(r["Element"]), f"{fmt(r['Qty'], 1)} {r['Unit']}", fmt(r["Cement_bags"], 1) if r["Cement_bags"] else "-",
              fmt(r["Sand_cft"], 1) if r["Sand_cft"] else "-", fmt(r["Crush_cft"], 1) if r["Crush_cft"] else "-",
