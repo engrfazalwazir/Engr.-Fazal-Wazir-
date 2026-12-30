@@ -12,11 +12,60 @@ CURVES = {"LINE", "LWPOLYLINE", "POLYLINE", "ARC", "CIRCLE", "ELLIPSE", "SPLINE"
 MAX_ENTITIES = 200_000
 
 
+def _merge_open_lines(shapes):
+    """AutoCAD mein 4 alag lines se bane rectangles ko aapas mein jod kar closed polygon banata hai."""
+    closed_shapes = []
+    open_chains = []
+
+    for pts, closed in shapes:
+        if closed:
+            closed_shapes.append((pts, True))
+        elif len(pts) >= 2:
+            open_chains.append(list(pts))
+
+    tol = 1e-3  # Endpoint matching tolerance
+    changed = True
+    while changed and len(open_chains) > 1:
+        changed = False
+        for i in range(len(open_chains)):
+            if open_chains[i] is None:
+                continue
+            for j in range(i + 1, len(open_chains)):
+                if open_chains[j] is None:
+                    continue
+                c1, c2 = open_chains[i], open_chains[j]
+                if math.dist(c1[-1], c2[0]) <= tol:
+                    open_chains[i] = c1 + c2[1:]
+                elif math.dist(c1[-1], c2[-1]) <= tol:
+                    open_chains[i] = c1 + list(reversed(c2[:-1]))
+                elif math.dist(c1[0], c2[-1]) <= tol:
+                    open_chains[i] = c2 + c1[1:]
+                elif math.dist(c1[0], c2[0]) <= tol:
+                    open_chains[i] = list(reversed(c2[1:])) + c1
+                else:
+                    continue
+                open_chains[j] = None
+                changed = True
+                break
+            if changed:
+                break
+
+    for chain in open_chains:
+        if chain is None:
+            continue
+        is_closed = len(chain) > 3 and math.dist(chain[0], chain[-1]) <= tol
+        if is_closed:
+            chain[-1] = chain[0]
+        closed_shapes.append((chain, is_closed))
+
+    return closed_shapes
+
+
 def read_dxf(data):
     """data = file bytes. Returns (unit name or None, {layer: [(points, closed), ...]}) in drawing units."""
     doc, _ = recover.read(io.BytesIO(data))
     unit = INSUNITS.get(doc.header.get("$INSUNITS", 0))
-    layers, count = {}, 0
+    raw_layers, count = {}, 0
 
     def walk(entities, parent_layer=None, depth=0):
         nonlocal count
@@ -46,9 +95,12 @@ def read_dxf(data):
                 if not closed and kind in ("LWPOLYLINE", "POLYLINE") and e.is_closed:
                     pts.append(pts[0])
                     closed = True
-                layers.setdefault(layer, []).append((pts, closed))
+                raw_layers.setdefault(layer, []).append((pts, closed))
 
     walk(doc.modelspace())
+
+    # Har layer ki open lines ko check karke closed shapes banayein
+    layers = {k: _merge_open_lines(v) for k, v in raw_layers.items()}
     return unit, layers
 
 
@@ -125,20 +177,23 @@ def length(layers, names, unit, two_faces):
 
 
 def guess_layers(names):
-    """Pre-select layers by their name. The user can change every choice."""
+    """Pre-select layers by common architectural & structural names."""
     out = {k: [] for k in ("foot", "cols", "beams", "slabs", "wall9", "wall45")}
     for n in names:
-        s = n.lower()
-        if any(w in s for w in ("dim", "text", "hatch", "grid", "center", "centre")):
+        s = n.lower().strip()
+        if any(w in s for w in ("dim", "text", "txt", "hatch", "grid", "center", "centre", "defpoints", "door", "win", "furn")):
             continue
-        if any(w in s for w in ("foot", "ftg", "fdn", "found")):
+        if any(w in s for w in ("foot", "ftg", "fdn", "found", "exc", "pcc")):
             out["foot"].append(n)
-        elif "col" in s:
+        elif any(w in s for w in ("col", "pillar", "pier")):
             out["cols"].append(n)
-        elif "beam" in s:
+        elif any(w in s for w in ("beam", "plinth", "lintel", "tie")):
             out["beams"].append(n)
-        elif "slab" in s:
+        elif any(w in s for w in ("slab", "roof", "floor", "deck")):
             out["slabs"].append(n)
-        elif "wall" in s:
-            out["wall45" if ("4.5" in s or "4-5" in s or "half" in s) else "wall9"].append(n)
+        elif any(w in s for w in ("wall", "brick", "mas", "parapet", "bdry", "ext", "int")):
+            if any(x in s for x in ("4.5", "4-5", "4_5", "half", "int", "part")):
+                out["wall45"].append(n)
+            else:
+                out["wall9"].append(n)
     return out
