@@ -13,7 +13,7 @@ from rates import PROVINCES, get_rates
 
 VERSION = "29-Dec-B"
 
-st.set_page_config(page_title="Engr. Fazal Wazir Estimator", page_icon="🏗️", layout="wide")
+st.set_page_config(page_title="Engr. Fazal Wazir BOQ", page_icon="🏗️", layout="wide")
 
 # ---------------- three-line menu, top left ----------------
 with st.container(key="fwmenu"):
@@ -84,7 +84,7 @@ table.fw-res{border-collapse:collapse;width:100%;min-width:560px;font-size:14px;
 .fw-bar{position:fixed;left:0;right:0;bottom:0;background:#17222b;color:#eceee9;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px;z-index:999;font-size:14px}
 .fw-bar b{font-family:'Barlow Condensed',sans-serif;font-size:22px}
 </style>
-<div class="fw-head"><div class="fw-brand">Engr. Fazal Wazir</div>
+<div class="fw-head"><div class="fw-brand">Engr. Fazal Wazir BOQ</div>
 <div class="fw-sub">__SUB__</div></div>""".replace("__SUB__", T("Civil quantity & cost estimator · cement, sand, crush, bricks, steel").replace("&", "&amp;")),
     unsafe_allow_html=True,
 )
@@ -476,7 +476,7 @@ rep = report_text(res, PROV_NAME, T)
 pdf_bytes = build_pdf(res, note, project, client, SHOW_RATES, PROV_NAME, "ur" if UR else "en")
 with report_menu:
     st.download_button(T("📄 Download PDF report"), data=pdf_bytes,
-                       file_name="Engr-Fazal-Wazir-Estimate-Urdu.pdf" if UR else "Engr-Fazal-Wazir-Estimate.pdf", mime="application/pdf")
+                       file_name="Engr-Fazal-Wazir-BOQ-Urdu.pdf" if UR else "Engr-Fazal-Wazir-BOQ.pdf", mime="application/pdf")
     st.link_button(T("📲 Send report on WhatsApp"), "https://wa.me/?text=" + urllib.parse.quote(rep))
     with st.expander(T("Email me the PDF report")):
         mail_to = st.text_input(T("Your email address"), key="mail_to", placeholder="name@example.com")
@@ -499,4 +499,4 @@ with report_menu:
     with st.expander(T("Report text (copy)")):
         st.code(rep, language=None)
 
-st.caption(f"Engr. Fazal Wazir · {T('Quantity estimator')} · version {VERSION}")
+st.caption(f"Engr. Fazal Wazir BOQ· {T('Quantity estimator')} · version {VERSION}")
