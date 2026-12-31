@@ -4,3 +4,5 @@ reportlab
 arabic-reshaper
 python-bidi
 ezdxf>=1.1
+streamlit
+requests
