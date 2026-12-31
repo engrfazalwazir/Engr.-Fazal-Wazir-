@@ -13,6 +13,7 @@ from rates import PROVINCES, get_rates
 
 st.set_page_config(page_title="Engr. Fazal Wazir BOQ", page_icon="🏗️", layout="wide")
 
+# ---------------- FIREBASE AUTHENTICATION (PERSISTENT LOGIN) ----------------
 FIREBASE_API_KEY = "AIzaSyCrRA70vAVb2O-_b0vP529ts4hD4D9RdWk"
 HOST = "identitytoolkit" + "." + "googleapis" + "." + "com"
 
@@ -25,6 +26,11 @@ def signup_user(email, password):
     url = f"https://{HOST}/v1/accounts:signUp?key={FIREBASE_API_KEY}"
     payload = {"email": email, "password": password, "returnSecureToken": True}
     return requests.post(url, json=payload).json()
+
+# URL se purana login check karein taake refresh par logout na ho
+if "user" in st.query_params and st.query_params["user"]:
+    st.session_state.logged_in = True
+    st.session_state.user_email = st.query_params["user"]
 
 if "logged_in" not in st.session_state:
     st.session_state.logged_in = False
@@ -41,6 +47,7 @@ if not st.session_state.logged_in:
             if "idToken" in res:
                 st.session_state.logged_in = True
                 st.session_state.user_email = email
+                st.query_params["user"] = email
                 st.rerun()
             else:
                 st.error(res.get("error", {}).get("message", "Ghalat Email ya Password!"))
@@ -67,6 +74,8 @@ with menu:
     st.caption(f"Logged in: {st.session_state.get('user_email', '')}")
     if st.button("Logout", key="logout_btn"):
         st.session_state.logged_in = False
+        st.session_state.pop("user_email", None)
+        st.query_params.clear()
         st.rerun()
     st.divider()
     lang_choice = st.radio("Language / زبان", ["English", "اردو"], horizontal=True, key="lang")
@@ -77,7 +86,7 @@ with menu:
     drawing = st.file_uploader(T("Upload drawing (DXF)"), type=["dxf", "dwg"], label_visibility="collapsed", key="drawing")
     st.caption(T("AutoCAD drawing: use Save As and choose DXF. The reading appears on the main page."))
     st.divider()
-    report_menu = st.container()  # filled after the calculation
+    report_menu = st.container()
     st.divider()
     st.markdown(f"**{T('Contact')}**")
     st.markdown(f"Engr. Fazal Wazir  \n[{OWNER}](mailto:{OWNER})")
@@ -86,7 +95,6 @@ with menu:
 
 
 def BL(s):
-    """Grid column headers stay the same in both languages (English / اردو), so typed values are never lost on a language switch."""
     return f"{s} / {UR_WORDS[s]}"
 
 
@@ -157,7 +165,6 @@ def html_table(headers, rows, last=None):
     return h + "</tbody></table></div>"
 
 
-# ---------------- sample data ----------------
 SAMPLE = {
     "foot": [dict(name="F1", qty=12, l=4.0, w=4.0, t=12.0, dep=4.0, mix="1:2:4", st=0.8)],
     "cols": [dict(name="C1", qty=12, b=9.0, h=12.0, ht=10.0, mix="1:2:4", nb=6, dia=16.0, td=8.0, sp=6.0)],
@@ -176,7 +183,6 @@ EMPTY_COLS = {
     "walls": ["name", "len", "ht", "thk", "open", "sides"],
     "other": ["name", "qty", "unit", "rate"],
 }
-
 
 TEXT_COLS = {"name", "mix", "thk", "open", "sides", "unit"}
 
@@ -198,6 +204,6 @@ data = st.session_state["data"]
 EDITED = {}
 ver = st.session_state["ver"]
 
-# ---------------- fixed settings and rates (owner only) ----------------
 S = dict(DEFAULT_S)
+
 
