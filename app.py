@@ -13,22 +13,18 @@ from rates import PROVINCES, get_rates
 
 st.set_page_config(page_title="Engr. Fazal Wazir BOQ", page_icon="🏗️", layout="wide")
 
-# ---------------- FIREBASE AUTHENTICATION ----------------
 FIREBASE_API_KEY = "AIzaSyCrRA70vAVb2O-_b0vP529ts4hD4D9RdWk"
-DOMAIN = "https://googleapis.com"
-PATH_LOGIN = "/v1/accounts:signInWithPassword?key="
-PATH_SIGNUP = "/v1/accounts:signUp?key="
+HOST = "identitytoolkit" + "." + "googleapis" + "." + "com"
 
 def login_user(email, password):
-    url = "https://" + DOMAIN + PATH_LOGIN + FIREBASE_API_KEY
+    url = f"https://{HOST}/v1/accounts:signInWithPassword?key={FIREBASE_API_KEY}"
     payload = {"email": email, "password": password, "returnSecureToken": True}
     return requests.post(url, json=payload).json()
 
 def signup_user(email, password):
-    url = "https://" + DOMAIN + PATH_SIGNUP + FIREBASE_API_KEY
+    url = f"https://{HOST}/v1/accounts:signUp?key={FIREBASE_API_KEY}"
     payload = {"email": email, "password": password, "returnSecureToken": True}
     return requests.post(url, json=payload).json()
-
 
 if "logged_in" not in st.session_state:
     st.session_state.logged_in = False
