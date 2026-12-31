@@ -320,7 +320,7 @@ mode = st.radio(T("How do you want to enter the work?"), ["quick", "detailed"], 
 
 note = None
 if mode == "quick":
-    st.subheader(T("Fill the required blanks from your DED"))
+    st.subheader(T("Put your quantities"))
     q1, q2 = st.columns(2)
     L = q1.number_input(T("Plot length (ft)"), 10.0, 200.0, 45.0, 1.0, key="q_plot_length_ft")
     W = q2.number_input(T("Plot width (ft)"), 10.0, 200.0, 25.0, 1.0, key="q_plot_width_ft")
@@ -376,7 +376,7 @@ if mode == "quick":
                  "contact Engr. Fazal Wazir: civil.engr.fazal@outlook.com"))
 else:
     # ---------------- input tabs ----------------
-    st.subheader(T("Enter your quantities"))
+    st.subheader(T("Fill the required blanks from your DED"))
     tabs = st.tabs([T(x) for x in ["Footings", "Columns", "Beams", "Slabs", "Walls & plaster", "Other items"]])
     N = st.column_config.NumberColumn
     TX = st.column_config.TextColumn
