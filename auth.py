@@ -49,18 +49,19 @@ def _msg(T, code):
     return T(ERRORS.get(code, "Something went wrong. Please try again."))
 
 
-def require_login(T, secrets, post=_post):
+def require_login(T, secrets, post=_post, account=None):
     """Stops the script until the visitor is logged in. Returns the email, or None if login is not configured."""
     key, need_verified = _config(secrets)
     if key is None:
         return None
     email = st.session_state.get("user")
     if email:
-        c1, c2 = st.columns([3, 1])
-        c1.caption(f"{T('Signed in as')} {email}")
-        if c2.button(T("Log out"), key="logout"):
-            st.session_state.pop("user", None)
-            st.rerun()
+        with (account if account is not None else st.container()):  # account = the bottom of the ☰ menu
+            st.divider()
+            st.caption(f"{T('Signed in as')} {email}")
+            if st.button(T("Log out"), key="logout"):
+                st.session_state.pop("user", None)
+                st.rerun()
         return email
 
     st.subheader(T("Please log in to use the estimator"))
