@@ -1,3 +1,16 @@
+FIREBASE_API_KEY = "AIzaSyCrRA70vAVb2O-_b0vP529ts4hD4D9RdWk"
+HOST = "identitytoolkit" + "." + "googleapis" + "." + "com"
+
+def login_user(email, password):
+    url = f"https://{HOST}/v1/accounts:signInWithPassword?key={FIREBASE_API_KEY}"
+    payload = {"email": email, "password": password, "returnSecureToken": True}
+    return requests.post(url, json=payload).json()
+
+def signup_user(email, password):
+    url = f"https://{HOST}/v1/accounts:signUp?key={FIREBASE_API_KEY}"
+    payload = {"email": email, "password": password, "returnSecureToken": True}
+    return requests.post(url, json=payload).json()
+  
 import math
 import urllib.parse
 
