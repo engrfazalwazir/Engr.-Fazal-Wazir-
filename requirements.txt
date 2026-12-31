@@ -1,0 +1,7 @@
+streamlit==1.69.0
+pandas
+reportlab
+arabic-reshaper
+python-bidi
+requests
+ezdxf
