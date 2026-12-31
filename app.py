@@ -15,14 +15,15 @@ st.set_page_config(page_title="Engr. Fazal Wazir BOQ", page_icon="🏗️", layo
 
 # ---------------- FIREBASE AUTHENTICATION ----------------
 FIREBASE_API_KEY = "AIzaSyCrRA70vAVb2O-_b0vP529ts4hD4D9RdWk"
+AUTH_HOST = "https://googleapis.com"
 
 def login_user(email, password):
-    url = f"https://googleapis.com{FIREBASE_API_KEY}"
+    url = AUTH_HOST + ":signInWithPassword?key=" + FIREBASE_API_KEY
     payload = {"email": email, "password": password, "returnSecureToken": True}
     return requests.post(url, json=payload).json()
 
 def signup_user(email, password):
-    url = f"https://googleapis.com{FIREBASE_API_KEY}"
+    url = AUTH_HOST + ":signUp?key=" + FIREBASE_API_KEY
     payload = {"email": email, "password": password, "returnSecureToken": True}
     return requests.post(url, json=payload).json()
 
@@ -57,7 +58,7 @@ if not st.session_state.logged_in:
 
     st.stop()
 
-# ---------------- AAP KA ASLI BOQ APP CODE (BINA KISI TABDEELI KE) ----------------
+# ---------------- AAP KA ASLI BOQ APP CODE ----------------
 VERSION = "31-Dec-A"
 
 # ---------------- three-line menu, top left ----------------
@@ -102,6 +103,42 @@ table.fw-res{direction:rtl}.fw-res th,.fw-res td,.fw-res th:first-child,.fw-res 
 </style>
 """ if UR else ""
 st.markdown(URDU_CSS, unsafe_allow_html=True)
+
+st.markdown(
+    """
+<style>
+@import url('https://googleapis.com');
+#MainMenu{visibility:hidden}footer{visibility:hidden}[data-testid="stToolbar"]{display:none}[data-testid="stHeader"]{display:none}
+html,body,[class*="css"],.stApp{font-family:'IBM Plex Sans',system-ui,sans-serif}
+.block-container{max-width:1000px;padding-top:3.8rem;padding-bottom:5rem}
+.st-key-fwmenu{position:fixed;top:8px;left:8px;z-index:1000;width:auto!important}
+.st-key-fwmenu button{background:#17222b;color:#fff;border:0;font-size:22px;min-height:42px}
+.fw-head{background:#0e5a8a;color:#fff;padding:16px 20px;border-bottom:4px solid #d4560f}
+.fw-brand{font-family:'Barlow Condensed',sans-serif;font-size:28px;font-weight:700;line-height:1;text-transform:uppercase;letter-spacing:1px}
+.fw-sub{opacity:.9;margin-top:4px;font-size:14px}
+h1,h2,h3{font-family:'Barlow Condensed',sans-serif!important;text-transform:uppercase;color:#17222b!important;letter-spacing:.2px}
+.fw-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+@media (min-width:700px){.fw-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.fw-tile{background:#fbfbf8;border:1px solid #cfd4cc;border-left:4px solid #0e5a8a;padding:10px 12px;min-width:0}
+.fw-tile .k{font-size:12px;color:#5b6770;text-transform:uppercase;letter-spacing:.6px}
+.fw-tile .v{font-family:'Barlow Condensed',sans-serif;font-size:30px;font-weight:700;line-height:1.1;color:#17222b;overflow-wrap:anywhere}
+.fw-tile .u{font-size:12px;color:#5b6770}
+.fw-tile.total{grid-column:1/-1;border-left-color:#d4560f;background:#e7f0f6}
+.fw-tile.total .v{font-size:40px;color:#d4560f}
+.fw-scroll{overflow-x:auto;margin-bottom:12px}
+table.fw-res{border-collapse:collapse;width:100%;min-width:560px;font-size:14px;background:#fbfbf8;color:#17222b}
+.fw-res th,.fw-res td{padding:6px 8px;border-bottom:1px solid #cfd4cc;text-align:right;white-space:nowrap}
+.fw-res th:first-child,.fw-res td:first-child{text-align:left}
+.fw-res thead th{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:#5b6770}
+.fw-res tr.sum td{font-weight:600;border-top:2px solid #17222b}
+.fw-res tr.order td{font-weight:700;background:#e7f0f6}
+.fw-bar{position:fixed;left:0;right:0;bottom:0;background:#17222b;color:#eceee9;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px;z-index:999;font-size:14px}
+.fw-bar b{font-family:'Barlow Condensed',sans-serif;font-size:22px}
+</style>
+<div class="fw-head"><div class="fw-brand">Engr. Fazal Wazir BOQ</div>
+<div class="fw-sub">__SUB__</div></div>""".replace("__SUB__", T("Civil quantity & cost estimator · cement, sand, crush, bricks, steel").replace("&", "&amp;")),
+    unsafe_allow_html=True,
+)
 
 st.markdown(
     """
