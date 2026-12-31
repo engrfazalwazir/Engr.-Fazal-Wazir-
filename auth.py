@@ -1,11 +1,17 @@
 """Email + password login for the Streamlit app, using Firebase Authentication (same accounts as the APK).
 The API key comes from Streamlit Secrets [firebase]. If it is missing, login is switched off (app stays open)."""
+import json
+import urllib.parse
+
 import requests
 import streamlit as st
 
 from emailer import valid_email
 
 BASE = "https://identitytoolkit.googleapis.com/v1/accounts:"
+REFRESH_URL = "https://securetoken.googleapis.com/v1/token"
+COOKIE = "fw_rt"            # browser cookie that keeps the user logged in until he presses Log out
+COOKIE_DAYS = 365
 
 ERRORS = {  # Firebase error code -> text key (translated by T)
     "EMAIL_NOT_FOUND": "Email or password is wrong.",
@@ -45,6 +51,39 @@ def _config(secrets):
     return (key or None), need_verified
 
 
+def _cookie_js(value):
+    """Tiny script that stores (or, with value=None, deletes) the login cookie in the visitor's browser."""
+    if value is None:
+        cookie, age = "", 0
+    else:
+        cookie, age = urllib.parse.quote(value, safe=""), COOKIE_DAYS * 86400
+    js = ("<script>(function(){var s=(location.protocol==='https:')?'; Secure':'';"
+          f"document.cookie='{COOKIE}='+{json.dumps(cookie)}+'; path=/; max-age={age}; SameSite=Lax'+s;}})();</script>")
+    st.html(js, unsafe_allow_javascript=True)
+
+
+def _restore(key, post):
+    """If the browser sent a login cookie, turn it into a logged-in user. Returns (email, new_refresh_token, forget_cookie)."""
+    try:
+        raw = st.context.cookies.get(COOKIE)
+    except Exception:
+        raw = None
+    if not raw:
+        return None, None, False
+    token = urllib.parse.unquote(raw)
+    try:
+        r = requests.post(REFRESH_URL, params={"key": key}, data={"grant_type": "refresh_token", "refresh_token": token}, timeout=15)
+    except Exception:
+        return None, None, False          # no internet: ask for the password, but keep the cookie for next time
+    if r.status_code != 200:
+        return None, None, True           # token revoked or account removed: forget it
+    data = r.json()
+    info, err = post("lookup", key, {"idToken": data.get("id_token", "")})
+    if err or not info or not info.get("users"):
+        return None, None, err not in (None, "NETWORK")
+    return info["users"][0].get("email", "").lower(), data.get("refresh_token", token), False
+
+
 def _msg(T, code):
     return T(ERRORS.get(code, "Something went wrong. Please try again."))
 
@@ -54,15 +93,30 @@ def require_login(T, secrets, post=_post, account=None):
     key, need_verified = _config(secrets)
     if key is None:
         return None
+    # first visit of this browser session: try the saved login cookie once
+    if "user" not in st.session_state and not st.session_state.get("restore_tried"):
+        st.session_state["restore_tried"] = True
+        em, new_rt, forget = _restore(key, post)
+        if em:
+            st.session_state["user"], st.session_state["rt"] = em, new_rt
+            st.session_state.setdefault("mail_to", em)
+        elif forget:
+            st.session_state["clear_cookie"] = True
     email = st.session_state.get("user")
     if email:
         with (account if account is not None else st.container()):  # account = the bottom of the ☰ menu
             st.divider()
             st.caption(f"{T('Signed in as')} {email}")
             if st.button(T("Log out"), key="logout"):
-                st.session_state.pop("user", None)
+                for k in ("user", "rt"):
+                    st.session_state.pop(k, None)
+                st.session_state["clear_cookie"] = True
                 st.rerun()
+            if st.session_state.get("rt"):
+                _cookie_js(st.session_state["rt"])   # keeps the cookie fresh while he is logged in
         return email
+    if st.session_state.get("clear_cookie"):
+        _cookie_js(None)                              # after Log out: remove the cookie from this browser
 
     st.subheader(T("Please log in to use the estimator"))
     t_login, t_new, t_reset = st.tabs([T("Log in"), T("Create account"), T("Forgot password")])
@@ -88,6 +142,8 @@ def require_login(T, secrets, post=_post, account=None):
                         if not ok:
                             st.warning(T("Please verify your email first. Check your inbox and spam folder."))
                     if ok:
+                        st.session_state["rt"] = data.get("refreshToken")
+                        st.session_state.pop("clear_cookie", None)
                         st.session_state["user"] = e
                         st.session_state.setdefault("mail_to", e)
                         st.rerun()
@@ -112,6 +168,8 @@ def require_login(T, secrets, post=_post, account=None):
                     if need_verified:
                         st.success(T("Account created. We sent a verification link to your email. Verify it, then log in."))
                     else:
+                        st.session_state["rt"] = data.get("refreshToken")
+                        st.session_state.pop("clear_cookie", None)
                         st.session_state["user"] = e2
                         st.session_state.setdefault("mail_to", e2)
                         st.rerun()
