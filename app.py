@@ -15,17 +15,17 @@ st.set_page_config(page_title="Engr. Fazal Wazir BOQ", page_icon="🏗️", layo
 
 # ---------------- FIREBASE AUTHENTICATION ----------------
 FIREBASE_API_KEY = "AIzaSyCrRA70vAVb2O-_b0vP529ts4hD4D9RdWk"
-AUTH_HOST = "https://googleapis.com"
 
 def login_user(email, password):
-    url = AUTH_HOST + ":signInWithPassword?key=" + FIREBASE_API_KEY
+    url = "https://googleapis.com" + FIREBASE_API_KEY
     payload = {"email": email, "password": password, "returnSecureToken": True}
     return requests.post(url, json=payload).json()
 
 def signup_user(email, password):
-    url = AUTH_HOST + ":signUp?key=" + FIREBASE_API_KEY
+    url = "https://googleapis.com" + FIREBASE_API_KEY
     payload = {"email": email, "password": password, "returnSecureToken": True}
     return requests.post(url, json=payload).json()
+
 
 if "logged_in" not in st.session_state:
     st.session_state.logged_in = False
