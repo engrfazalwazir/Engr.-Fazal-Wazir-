@@ -59,7 +59,10 @@ def _cookie_js(value):
         cookie, age = urllib.parse.quote(value, safe=""), COOKIE_DAYS * 86400
     js = ("<script>(function(){var s=(location.protocol==='https:')?'; Secure':'';"
           f"document.cookie='{COOKIE}='+{json.dumps(cookie)}+'; path=/; max-age={age}; SameSite=Lax'+s;}})();</script>")
-    st.html(js, unsafe_allow_javascript=True)
+    try:
+        st.html(js, unsafe_allow_javascript=True)
+    except TypeError:
+        pass  # old Streamlit version: login still works, it just is not remembered
 
 
 def _restore(key, post):
