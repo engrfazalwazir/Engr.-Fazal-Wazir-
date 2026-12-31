@@ -175,3 +175,32 @@ table.fw-res{border-collapse:collapse;width:100%;min-width:560px;font-size:14px;
 <div class="fw-sub">__SUB__</div></div>""".replace("__SUB__", T("Civil quantity & cost estimator · cement, sand, crush, bricks, steel").replace("&", "&amp;")),
     unsafe_allow_html=True,
 )
+rep = report_text(res, PROV_NAME, T)
+pdf_bytes = build_pdf(res, note, project, client, SHOW_RATES, PROV_NAME, "ur" if UR else "en")
+with report_menu:
+    st.download_button(T("📄 Download PDF report"), data=pdf_bytes,
+                       file_name="Engr-Fazal-Wazir-BOQ-Urdu.pdf" if UR else "Engr-Fazal-Wazir-BOQ.pdf", mime="application/pdf")
+    st.link_button(T("📲 Send report on WhatsApp"), "https://wa.me/?text=" + urllib.parse.quote(rep))
+    with st.expander(T("Email me the PDF report")):
+        mail_to = st.text_input(T("Your email address"), key="mail_to", placeholder="name@example.com")
+        st.caption(T("Your email is used only to send you this report. A copy goes to Engr. Fazal Wazir."))
+        if st.button(T("Send email")):
+            cfg = smtp_settings(st.secrets)
+            if st.session_state.get("sent", 0) >= 3:
+                st.warning(T("Email limit reached for this visit. Please use the download button."))
+            elif not valid_email(mail_to):
+                st.error(T("Please enter a valid email address."))
+            elif cfg is None:
+                st.info(T("Email sending is not available right now. Please download the PDF."))
+            else:
+                try:
+                    send_report(cfg, mail_to, pdf_bytes, "Engr-Fazal-Wazir-BOQ-Urdu.pdf" if UR else "Engr-Fazal-Wazir-BOQ.pdf", rep)
+                    st.session_state["sent"] = st.session_state.get("sent", 0) + 1
+                    st.success(T("Report sent to {e}. Please check your inbox and spam folder.").format(e=mail_to.strip()))
+                except Exception as exc:
+                    st.error(T("Could not send the email. Please download the PDF instead.") + f" ({error_code(exc)})")
+    with st.expander(T("Report text (copy)")):
+        st.code(rep, language=None)
+
+st.caption(f"Engr. Fazal Wazir · {T('Bill of quantity BOQ')} · version {VERSION}")
+
