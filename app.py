@@ -1,3 +1,57 @@
+import streamlit as st
+import requests
+
+# Apni Firebase Web API Key yahan dalein
+FIREBASE_API_KEY = "AIzaSyCrRA70vAVb2O-_b0vP529ts4hD4D9RdWk"
+
+def login_user(email, password):
+    url = f"https://googleapis.com{FIREBASE_API_KEY}"
+    payload = {"email": email, "password": password, "returnSecureToken": True}
+    return requests.post(url, json=payload).json()
+
+def signup_user(email, password):
+    url = f"https://googleapis.com{FIREBASE_API_KEY}"
+    payload = {"email": email, "password": password, "returnSecureToken": True}
+    return requests.post(url, json=payload).json()
+
+# Session state check karein (taake login ke baad page refresh na ho)
+if "logged_in" not in st.session_state:
+    st.session_state.logged_in = False
+
+# Agar user login nahi hai toh Login Form dikhayein
+if not st.session_state.logged_in:
+    st.title("FZL BOQ - Login")
+    choice = st.selectbox("Option Chunein", ["Login", "Sign Up"])
+    email = st.text_input("Email")
+    password = st.text_input("Password", type="password")
+
+    if st.button(choice):
+        if choice == "Login":
+            res = login_user(email, password)
+            if "idToken" in res:
+                st.session_state.logged_in = True
+                st.session_state.user_email = email
+                st.rerun()
+            else:
+                st.error("Ghalat Email ya Password!")
+        else:
+            res = signup_user(email, password)
+            if "idToken" in res:
+                st.success("Account ban gaya! Ab Login karein.")
+            else:
+                st.error(res.get("error", {}).get("message", "Error"))
+
+# Agar user login ho chuka hai toh aap ki BOQ App khulegi
+else:
+    st.sidebar.write(f"Welcome, {st.session_state.user_email}")
+    if st.sidebar.button("Logout"):
+        st.session_state.logged_in = False
+        st.rerun()
+
+    # --- YAHAN APNA POORA BOQ APP KA CODE PASTE KAREIN ---
+    st.title("Civil Engineering BOQ Calculator")
+    st.write("Aap ki app ab securely login ke saath chal rahi hai!")
+
 import math
 import urllib.parse
 
@@ -11,7 +65,7 @@ from calc import DEFAULT_R, DEFAULT_S, MIXC, MIXM, compute, report_text
 from lang import UR as UR_WORDS, make_t
 from rates import PROVINCES, get_rates
 
-VERSION = "29-Dec-B"
+VERSION = "31-Dec-A"
 
 st.set_page_config(page_title="Engr. Fazal Wazir BOQ", page_icon="🏗️", layout="wide")
 
