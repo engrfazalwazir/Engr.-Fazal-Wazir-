@@ -15,14 +15,17 @@ st.set_page_config(page_title="Engr. Fazal Wazir BOQ", page_icon="🏗️", layo
 
 # ---------------- FIREBASE AUTHENTICATION ----------------
 FIREBASE_API_KEY = "AIzaSyCrRA70vAVb2O-_b0vP529ts4hD4D9RdWk"
+DOMAIN = "https://googleapis.com"
+PATH_LOGIN = "/v1/accounts:signInWithPassword?key="
+PATH_SIGNUP = "/v1/accounts:signUp?key="
 
 def login_user(email, password):
-    url = "https://googleapis.com" + FIREBASE_API_KEY
+    url = "https://" + DOMAIN + PATH_LOGIN + FIREBASE_API_KEY
     payload = {"email": email, "password": password, "returnSecureToken": True}
     return requests.post(url, json=payload).json()
 
 def signup_user(email, password):
-    url = "https://googleapis.com" + FIREBASE_API_KEY
+    url = "https://" + DOMAIN + PATH_SIGNUP + FIREBASE_API_KEY
     payload = {"email": email, "password": password, "returnSecureToken": True}
     return requests.post(url, json=payload).json()
 
@@ -140,67 +143,65 @@ table.fw-res{border-collapse:collapse;width:100%;min-width:560px;font-size:14px;
     unsafe_allow_html=True,
 )
 
-st.markdown(
-    """
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Naskh+Arabic:wght@400;600&display=swap');
-#MainMenu{visibility:hidden}footer{visibility:hidden}[data-testid="stToolbar"]{display:none}[data-testid="stHeader"]{display:none}
-html,body,[class*="css"],.stApp{font-family:'IBM Plex Sans',system-ui,sans-serif}
-.block-container{max-width:1000px;padding-top:3.8rem;padding-bottom:5rem}
-.st-key-fwmenu{position:fixed;top:8px;left:8px;z-index:1000;width:auto!important}
-.st-key-fwmenu button{background:#17222b;color:#fff;border:0;font-size:22px;min-height:42px}
-.fw-head{background:#0e5a8a;color:#fff;padding:16px 20px;border-bottom:4px solid #d4560f}
-.fw-brand{font-family:'Barlow Condensed',sans-serif;font-size:28px;font-weight:700;line-height:1;text-transform:uppercase;letter-spacing:1px}
-.fw-sub{opacity:.9;margin-top:4px;font-size:14px}
-h1,h2,h3{font-family:'Barlow Condensed',sans-serif!important;text-transform:uppercase;color:#17222b!important;letter-spacing:.2px}
-.fw-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
-@media (min-width:700px){.fw-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.fw-tile{background:#fbfbf8;border:1px solid #cfd4cc;border-left:4px solid #0e5a8a;padding:10px 12px;min-width:0}
-.fw-tile .k{font-size:12px;color:#5b6770;text-transform:uppercase;letter-spacing:.6px}
-.fw-tile .v{font-family:'Barlow Condensed',sans-serif;font-size:30px;font-weight:700;line-height:1.1;color:#17222b;overflow-wrap:anywhere}
-.fw-tile .u{font-size:12px;color:#5b6770}
-.fw-tile.total{grid-column:1/-1;border-left-color:#d4560f;background:#e7f0f6}
-.fw-tile.total .v{font-size:40px;color:#d4560f}
-.fw-scroll{overflow-x:auto;margin-bottom:12px}
-table.fw-res{border-collapse:collapse;width:100%;min-width:560px;font-size:14px;background:#fbfbf8;color:#17222b}
-.fw-res th,.fw-res td{padding:6px 8px;border-bottom:1px solid #cfd4cc;text-align:right;white-space:nowrap}
-.fw-res th:first-child,.fw-res td:first-child{text-align:left}
-.fw-res thead th{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:#5b6770}
-.fw-res tr.sum td{font-weight:600;border-top:2px solid #17222b}
-.fw-res tr.order td{font-weight:700;background:#e7f0f6}
-.fw-bar{position:fixed;left:0;right:0;bottom:0;background:#17222b;color:#eceee9;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px;z-index:999;font-size:14px}
-.fw-bar b{font-family:'Barlow Condensed',sans-serif;font-size:22px}
-</style>
-<div class="fw-head"><div class="fw-brand">Engr. Fazal Wazir BOQ</div>
-<div class="fw-sub">__SUB__</div></div>""".replace("__SUB__", T("Civil quantity & cost estimator · cement, sand, crush, bricks, steel").replace("&", "&amp;")),
-    unsafe_allow_html=True,
-)
-rep = report_text(res, PROV_NAME, T)
-pdf_bytes = build_pdf(res, note, project, client, SHOW_RATES, PROV_NAME, "ur" if UR else "en")
-with report_menu:
-    st.download_button(T("📄 Download PDF report"), data=pdf_bytes,
-                       file_name="Engr-Fazal-Wazir-BOQ-Urdu.pdf" if UR else "Engr-Fazal-Wazir-BOQ.pdf", mime="application/pdf")
-    st.link_button(T("📲 Send report on WhatsApp"), "https://wa.me/?text=" + urllib.parse.quote(rep))
-    with st.expander(T("Email me the PDF report")):
-        mail_to = st.text_input(T("Your email address"), key="mail_to", placeholder="name@example.com")
-        st.caption(T("Your email is used only to send you this report. A copy goes to Engr. Fazal Wazir."))
-        if st.button(T("Send email")):
-            cfg = smtp_settings(st.secrets)
-            if st.session_state.get("sent", 0) >= 3:
-                st.warning(T("Email limit reached for this visit. Please use the download button."))
-            elif not valid_email(mail_to):
-                st.error(T("Please enter a valid email address."))
-            elif cfg is None:
-                st.info(T("Email sending is not available right now. Please download the PDF."))
-            else:
-                try:
-                    send_report(cfg, mail_to, pdf_bytes, "Engr-Fazal-Wazir-BOQ-Urdu.pdf" if UR else "Engr-Fazal-Wazir-BOQ.pdf", rep)
-                    st.session_state["sent"] = st.session_state.get("sent", 0) + 1
-                    st.success(T("Report sent to {e}. Please check your inbox and spam folder.").format(e=mail_to.strip()))
-                except Exception as exc:
-                    st.error(T("Could not send the email. Please download the PDF instead.") + f" ({error_code(exc)})")
-    with st.expander(T("Report text (copy)")):
-        st.code(rep, language=None)
 
-st.caption(f"Engr. Fazal Wazir · {T('Bill of quantity BOQ')} · version {VERSION}")
+def fmt(n, d=0):
+    return f"{n:,.{d}f}"
+
+
+def tile(k, v, u, cls=""):
+    return f'<div class="fw-tile {cls}"><div class="k">{k}</div><div class="v">{v}</div><div class="u">{u}</div></div>'
+
+
+def html_table(headers, rows, last=None):
+    h = "<div class='fw-scroll'><table class='fw-res'><thead><tr>" + "".join(f"<th>{x}</th>" for x in headers) + "</tr></thead><tbody>"
+    for r in rows:
+        h += "<tr>" + "".join(f"<td>{x}</td>" for x in r) + "</tr>"
+    if last:
+        h += "<tr class='order'>" + "".join(f"<td>{x}</td>" for x in last) + "</tr>"
+    return h + "</tbody></table></div>"
+
+
+# ---------------- sample data ----------------
+SAMPLE = {
+    "foot": [dict(name="F1", qty=12, l=4.0, w=4.0, t=12.0, dep=4.0, mix="1:2:4", st=0.8)],
+    "cols": [dict(name="C1", qty=12, b=9.0, h=12.0, ht=10.0, mix="1:2:4", nb=6, dia=16.0, td=8.0, sp=6.0)],
+    "beams": [dict(name="Plinth beam", len=140.0, w=9.0, d=12.0, mix="1:2:4", st=1.5),
+              dict(name="Roof beam", len=140.0, w=9.0, d=15.0, mix="1:2:4", st=1.5)],
+    "slabs": [dict(name="Roof slab", area=800.0, t=5.0, mix="1:2:4", st=0.8)],
+    "walls": [dict(name="External 9 in", len=140.0, ht=10.0, thk="9", open="1*(3*7)+4*(4*4)", sides="2"),
+              dict(name="Internal 4.5 in", len=90.0, ht=10.0, thk="4.5", open="5*(3*7)", sides="2")],
+    "other": [dict(name="Floor tiles", qty=750.0, unit="sq ft", rate=160.0)],
+}
+EMPTY_COLS = {
+    "foot": ["name", "qty", "l", "w", "t", "dep", "mix", "st"],
+    "cols": ["name", "qty", "b", "h", "ht", "mix", "nb", "dia", "td", "sp"],
+    "beams": ["name", "len", "w", "d", "mix", "st"],
+    "slabs": ["name", "area", "t", "mix", "st"],
+    "walls": ["name", "len", "ht", "thk", "open", "sides"],
+    "other": ["name", "qty", "unit", "rate"],
+}
+
+
+TEXT_COLS = {"name", "mix", "thk", "open", "sides", "unit"}
+
+
+def _blank_frame(k):
+    cols = EMPTY_COLS[k]
+    return pd.DataFrame({c: pd.Series(dtype="object" if c in TEXT_COLS else "float64") for c in cols})
+
+
+def load(kind):
+    st.session_state["data"] = {k: pd.DataFrame(v, columns=EMPTY_COLS[k]) for k, v in SAMPLE.items()} if kind == "sample" \
+        else {k: _blank_frame(k) for k in EMPTY_COLS}
+    st.session_state["ver"] = st.session_state.get("ver", 0) + 1
+
+
+if "data" not in st.session_state:
+    load("blank")
+data = st.session_state["data"]
+EDITED = {}
+ver = st.session_state["ver"]
+
+# ---------------- fixed settings and rates (owner only) ----------------
+S = dict(DEFAULT_S)
 
