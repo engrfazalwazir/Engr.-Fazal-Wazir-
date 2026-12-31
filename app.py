@@ -12,13 +12,13 @@ from calc import DEFAULT_R, DEFAULT_S, MIXC, MIXM, compute, report_text
 from lang import UR as UR_WORDS, make_t
 from rates import PROVINCES, get_rates
 
-VERSION = "30-Dec-A"
+VERSION = "31-Dec-A"
 
 st.set_page_config(page_title="Engr. Fazal Wazir | Quantity & Cost Estimator", page_icon="🏗️", layout="wide",
                    initial_sidebar_state="auto")
 
 # ---- the ☰ menu (sidebar). Containers are created first so the order stays the same even when the page stops early. ----
-sb_lang, sb_dxf, sb_report, sb_contact = (st.sidebar.container() for _ in range(4))
+sb_lang, sb_dxf, sb_report, sb_contact, sb_account = (st.sidebar.container() for _ in range(5))
 with sb_lang:
     lang_choice = st.radio("Language / زبان", ["English", "اردو"], horizontal=True, key="lang")
 UR = lang_choice == "اردو"
@@ -166,7 +166,7 @@ def secret_flag(name, default=False):
 
 
 SHOW_RATES = secret_flag("show_rates", True)
-USER_EMAIL = require_login(T, st.secrets)  # stops here until the visitor has logged in (if login is configured)
+USER_EMAIL = require_login(T, st.secrets, account=sb_account)  # stops here until the visitor has logged in (if login is configured)
 with sb_dxf:
     st.divider()
     st.markdown(f"**{T('Import from DXF drawing')}**")
