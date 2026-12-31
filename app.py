@@ -88,7 +88,7 @@ table.fw-res{border-collapse:collapse;width:100%;min-width:560px;font-size:14px;
 .fw-bar{position:fixed;left:0;right:0;bottom:0;background:#17222b;color:#eceee9;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px;z-index:999;font-size:14px}
 .fw-bar b{font-family:'Barlow Condensed',sans-serif;font-size:22px}
 </style>
-<div class="fw-head"><div class="fw-brand">Engr. Fazal Wazir</div>
+<div class="fw-head"><div class="fw-brand">Engr. Fazal Wazir BOQ</div>
 <div class="fw-sub">__SUB__</div></div>""".replace("__SUB__", T("Civil quantity & cost estimator · cement, sand, crush, bricks, steel").replace("&", "&amp;")),
     unsafe_allow_html=True,
 )
