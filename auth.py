@@ -91,7 +91,7 @@ def _msg(T, code):
     return T(ERRORS.get(code, "Something went wrong. Please try again."))
 
 
-def require_login(T, secrets, post=_post, account=None):
+def require_login(T, secrets, post=_post, account=None, terms=None):
     """Stops the script until the visitor is logged in. Returns the email, or None if login is not configured."""
     key, need_verified = _config(secrets)
     if key is None:
@@ -122,6 +122,11 @@ def require_login(T, secrets, post=_post, account=None):
         _cookie_js(None)                              # after Log out: remove the cookie from this browser
 
     st.subheader(T("Please log in to use the estimator"))
+    terms_ok = True
+    if terms is not None:  # the visitor must read and accept the Terms & Conditions before logging in or creating an account
+        with st.expander(T("Read the Terms & Conditions")):
+            terms()
+        terms_ok = st.checkbox(T("I have read and agree to the Terms & Conditions"), key="terms_ok")
     t_login, t_new, t_reset = st.tabs([T("Log in"), T("Create account"), T("Forgot password")])
 
     with t_login:
@@ -131,7 +136,9 @@ def require_login(T, secrets, post=_post, account=None):
             go = st.form_submit_button(T("Log in"))
         if go:
             e = e.strip().lower()
-            if not valid_email(e) or not p:
+            if not terms_ok:
+                st.error(T("Please read and accept the Terms & Conditions first."))
+            elif not valid_email(e) or not p:
                 st.error(T("Please enter your email and password."))
             else:
                 data, err = post("signInWithPassword", key, {"email": e, "password": p, "returnSecureToken": True})
@@ -158,7 +165,9 @@ def require_login(T, secrets, post=_post, account=None):
             go2 = st.form_submit_button(T("Create account"))
         if go2:
             e2 = e2.strip().lower()
-            if not valid_email(e2):
+            if not terms_ok:
+                st.error(T("Please read and accept the Terms & Conditions first."))
+            elif not valid_email(e2):
                 st.error(T("Please enter a valid email address."))
             elif len(p2) < 6:
                 st.error(T("Password must be at least 6 characters."))
