@@ -1,8 +1,5 @@
 """Email + password login for the Streamlit app, using Firebase Authentication (same accounts as the APK).
 The API key comes from Streamlit Secrets [firebase]. If it is missing, login is switched off (app stays open)."""
-import json
-import urllib.parse
-
 import requests
 import streamlit as st
 
@@ -10,8 +7,7 @@ from emailer import valid_email
 
 BASE = "https://identitytoolkit.googleapis.com/v1/accounts:"
 REFRESH_URL = "https://securetoken.googleapis.com/v1/token"
-COOKIE = "fw_rt"            # browser cookie that keeps the user logged in until he presses Log out
-COOKIE_DAYS = 365
+STORE_KEY = "fw_rt"         # saved in the browser (localStorage) until the user presses Log out
 
 ERRORS = {  # Firebase error code -> text key (translated by T)
     "EMAIL_NOT_FOUND": "Email or password is wrong.",
@@ -51,35 +47,34 @@ def _config(secrets):
     return (key or None), need_verified
 
 
-def _cookie_js(value):
-    """Tiny script that stores (or, with value=None, deletes) the login cookie in the visitor's browser."""
-    if value is None:
-        cookie, age = "", 0
-    else:
-        cookie, age = urllib.parse.quote(value, safe=""), COOKIE_DAYS * 86400
-    js = ("<script>(function(){var s=(location.protocol==='https:')?'; Secure':'';"
-          f"document.cookie='{COOKIE}='+{json.dumps(cookie)}+'; path=/; max-age={age}; SameSite=Lax'+s;}})();</script>")
-    try:
-        st.html(js, unsafe_allow_javascript=True)
-    except TypeError:
-        pass  # old Streamlit version: login still works, it just is not remembered
+STORE_JS = """
+export default function ({ data, setStateValue }) {
+  let token = "";
+  try {
+    if (data.op === "save") localStorage.setItem(data.name, data.value);
+    if (data.op === "clear") localStorage.removeItem(data.name);
+    if (data.op === "read") token = localStorage.getItem(data.name) || "";
+  } catch (e) {}
+  if (data.op === "read") setStateValue("token", token);
+}
+"""
+_store = st.components.v2.component("fw_store", js=STORE_JS)
 
 
-def _restore(key, post):
-    """If the browser sent a login cookie, turn it into a logged-in user. Returns (email, new_refresh_token, forget_cookie)."""
-    try:
-        raw = st.context.cookies.get(COOKIE)
-    except Exception:
-        raw = None
-    if not raw:
-        return None, None, False
-    token = urllib.parse.unquote(raw)
+def _browser(op, value=""):
+    """Read, save or clear the login token in the visitor's browser. For "read" it returns None until the browser answers."""
+    result = _store(key=f"fw_store_{op}", data={"op": op, "value": value, "name": STORE_KEY}, on_token_change=lambda: None)
+    return getattr(result, "token", None)
+
+
+def _restore(key, post, token):
+    """Turn a saved token into a logged-in user. Returns (email, new_refresh_token, forget_token)."""
     try:
         r = requests.post(REFRESH_URL, params={"key": key}, data={"grant_type": "refresh_token", "refresh_token": token}, timeout=15)
     except Exception:
-        return None, None, False          # no internet: ask for the password, but keep the cookie for next time
+        return None, None, False          # no internet: ask for the password, but keep the token for next time
     if r.status_code != 200:
-        return None, None, True           # token revoked or account removed: forget it
+        return None, None, r.status_code == 400   # token revoked or account removed: forget it
     data = r.json()
     info, err = post("lookup", key, {"idToken": data.get("id_token", "")})
     if err or not info or not info.get("users"):
@@ -96,15 +91,18 @@ def require_login(T, secrets, post=_post, account=None, terms=None):
     key, need_verified = _config(secrets)
     if key is None:
         return None
-    # first visit of this browser session: try the saved login cookie once
-    if "user" not in st.session_state and not st.session_state.get("restore_tried"):
-        st.session_state["restore_tried"] = True
-        em, new_rt, forget = _restore(key, post)
-        if em:
-            st.session_state["user"], st.session_state["rt"] = em, new_rt
-            st.session_state.setdefault("mail_to", em)
-        elif forget:
-            st.session_state["clear_cookie"] = True
+    # new visit (or refresh): ask the browser for the saved token
+    if "user" not in st.session_state and not st.session_state.get("clear_cookie"):
+        token = _browser("read")
+        if token and not st.session_state.get("restore_tried"):
+            st.session_state["restore_tried"] = True
+            em, new_rt, forget = _restore(key, post, token)
+            if em:
+                st.session_state["user"], st.session_state["rt"] = em, new_rt
+                st.session_state.setdefault("mail_to", em)
+            elif forget:
+                st.session_state["clear_cookie"] = True
+                st.rerun()
     email = st.session_state.get("user")
     if email:
         with (account if account is not None else st.container()):  # account = the bottom of the ☰ menu
@@ -115,11 +113,11 @@ def require_login(T, secrets, post=_post, account=None, terms=None):
                     st.session_state.pop(k, None)
                 st.session_state["clear_cookie"] = True
                 st.rerun()
-            if st.session_state.get("rt"):
-                _cookie_js(st.session_state["rt"])   # keeps the cookie fresh while he is logged in
+        if st.session_state.get("rt"):
+            _browser("save", st.session_state["rt"])   # remember him on this browser
         return email
     if st.session_state.get("clear_cookie"):
-        _cookie_js(None)                              # after Log out: remove the cookie from this browser
+        _browser("clear")                             # after Log out: remove the token from this browser
 
     st.subheader(T("Please log in to use the estimator"))
     terms_ok = True
