@@ -4,7 +4,7 @@ import urllib.parse
 import pandas as pd
 import streamlit as st
 
-from auth import require_login
+from auth(1) import require_login
 import dxf
 from emailer import error_code, send_report, smtp_settings, valid_email
 from report_pdf import build_pdf
