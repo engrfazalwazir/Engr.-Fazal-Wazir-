@@ -29,6 +29,43 @@ def BL(s):
     """Grid column headers stay the same in both languages (English / اردو), so typed values are never lost on a language switch."""
     return f"{s} / {UR_WORDS[s]}"
 
+# ---------------- Terms & Conditions ----------------
+TERMS = {
+    "en": [
+        ("1. About this estimator", "This tool gives approximate quantities (bricks, cement, sand, crush, steel) and cost for building work. It is prepared by Engr. Fazal Wazir."),
+        ("2. Estimate only", "Results are approximate. They come from standard formulas and from the sizes you enter or the drawing you upload. They are not a structural design, not a drawing and not a tender document."),
+        ("3. Quick estimate", "The quick estimate uses standard sizes (column spacing, footing size, wall height, steel percentages). Your real building may differ. For an exact estimate from your drawings, contact Engr. Fazal Wazir."),
+        ("4. Wastage and rounding", "Quantities include standard wastage (bricks 5%, cement 3%, sand 5%, crush 5%, steel 5%). Cement is rounded up to whole bags and bricks to whole bricks."),
+        ("5. Rates", "Costs use the province-wise rates set by Engr. Fazal Wazir. Rates are indicative only. Market and labour rates change often, so get supplier and contractor quotes before you buy or sign a contract."),
+        ("6. Drawing (DXF) upload", "The app reads lines and shapes from your DXF file. You must confirm the drawing unit and size. A wrong unit, wrong layer choice or shapes that are not closed give wrong quantities. Doors and windows are only what you enter."),
+        ("7. Your responsibility", "Check quantities and costs before you buy material, sign a contract or take a loan. For structural design and safety, consult a registered engineer."),
+        ("8. Report status", "The PDF report is marked 'Not Authorized'. It is not a certified or approved document unless it is signed and stamped by Engr. Fazal Wazir."),
+        ("9. No liability", "To the extent allowed by law, Engr. Fazal Wazir is not responsible for any loss or extra cost that results from using this estimate."),
+        ("10. Your data", "Your email is used only to log you in and to send you your report. A copy of an emailed report goes to Engr. Fazal Wazir. The app keeps you logged in with a cookie in your browser until you press Log out. We do not sell your data."),
+        ("11. Changes", "The app, the rates and these terms may change at any time without notice."),
+        ("12. Contact and law", "Questions: civil.engr.fazal@outlook.com. These terms follow the laws of Pakistan."),
+    ],
+    "ur": [
+        ("1. اس تخمینے کے بارے میں", "یہ ٹول عمارتی کام کی اندازاً مقدار (اینٹیں، سیمنٹ، ریت، کرش، سریا) اور لاگت بتاتا ہے۔ اسے انجینئر فضل وزیر نے تیار کیا ہے۔"),
+        ("2. صرف تخمینہ", "نتائج اندازاً ہیں۔ یہ معیاری فارمولوں اور آپ کے دیے ہوئے سائز یا اپلوڈ کی ہوئی ڈرائنگ سے نکلتے ہیں۔ یہ سٹرکچرل ڈیزائن، نقشہ یا ٹینڈر دستاویز نہیں ہیں۔"),
+        ("3. فوری تخمینہ", "فوری تخمینہ معیاری سائز (کالموں کا فاصلہ، فُٹنگ کا سائز، دیوار کی اونچائی، سریے کا فیصد) پر بنتا ہے۔ آپ کی اصل عمارت مختلف ہو سکتی ہے۔ اپنے نقشے کے مطابق درست تخمینے کے لیے انجینئر فضل وزیر سے رابطہ کریں۔"),
+        ("4. ضیاع اور راؤنڈنگ", "مقداروں میں معیاری ضیاع شامل ہے (اینٹیں 5%، سیمنٹ 3%، ریت 5%، کرش 5%، سریا 5%)۔ سیمنٹ پورے تھیلوں اور اینٹیں پوری اینٹوں تک اوپر کی طرف راؤنڈ ہوتی ہیں۔"),
+        ("5. ریٹ", "لاگت انجینئر فضل وزیر کے مقرر کردہ صوبے کے ریٹ پر بنتی ہے۔ ریٹ صرف رہنمائی کے لیے ہیں۔ مارکیٹ اور مزدوری کے ریٹ بدلتے رہتے ہیں، اس لیے خریداری یا ٹھیکے سے پہلے سپلائر اور ٹھیکیدار سے اصل ریٹ لیں۔"),
+        ("6. ڈرائنگ (DXF) اپلوڈ", "ایپ آپ کی DXF فائل سے لائنیں اور شکلیں پڑھتی ہے۔ ڈرائنگ کا یونٹ اور سائز آپ کو خود تصدیق کرنا ہوتا ہے۔ غلط یونٹ، غلط لیئر یا بند نہ ہونے والی شکلوں سے مقدار غلط آتی ہے۔ دروازے کھڑکیاں صرف وہی ہیں جو آپ لکھیں۔"),
+        ("7. آپ کی ذمہ داری", "میٹیریل خریدنے، ٹھیکہ کرنے یا قرض لینے سے پہلے مقداریں اور لاگت خود چیک کریں۔ سٹرکچرل ڈیزائن اور حفاظت کے لیے رجسٹرڈ انجینئر سے مشورہ لیں۔"),
+        ("8. رپورٹ کی حیثیت", "پی ڈی ایف رپورٹ پر 'Not Authorized' لکھا ہوتا ہے۔ جب تک اس پر انجینئر فضل وزیر کے دستخط اور مہر نہ ہو، یہ مصدقہ یا منظور شدہ دستاویز نہیں۔"),
+        ("9. ذمہ داری سے استثنا", "قانون جہاں تک اجازت دے، اس تخمینے کے استعمال سے ہونے والے کسی نقصان یا اضافی خرچ کی ذمہ داری انجینئر فضل وزیر پر نہیں ہو گی۔"),
+        ("10. آپ کا ڈیٹا", "آپ کی ای میل صرف لاگ اِن کرنے اور آپ کو رپورٹ بھیجنے کے لیے استعمال ہوتی ہے۔ ای میل کی گئی رپورٹ کی ایک کاپی انجینئر فضل وزیر کو بھی جاتی ہے۔ لاگ آؤٹ کرنے تک ایپ آپ کے براؤزر کی کوکی سے آپ کو لاگ اِن رکھتی ہے۔ ہم آپ کا ڈیٹا فروخت نہیں کرتے۔"),
+        ("11. تبدیلیاں", "ایپ، ریٹ اور یہ شرائط کسی بھی وقت بغیر اطلاع بدل سکتے ہیں۔"),
+        ("12. رابطہ اور قانون", "سوالات کے لیے: civil.engr.fazal@outlook.com۔ یہ شرائط پاکستان کے قوانین کے تحت ہیں۔"),
+    ],
+}
+
+
+def show_terms():
+    for title, body in TERMS["ur" if UR else "en"]:
+        st.markdown(f"**{title}**  \n{body}")
+    st.caption("Last updated: 1 January 2027")
 
 with sb_contact:
     st.divider()
@@ -166,7 +203,7 @@ def secret_flag(name, default=False):
 
 
 SHOW_RATES = secret_flag("show_rates", True)
-USER_EMAIL = require_login(T, st.secrets, account=sb_account)  # stops here until the visitor has logged in (if login is configured)
+USER_EMAIL = require_login(T, st.secrets, account=sb_account, terms=show_terms)  # stops here until the visitor has logged in (if login is configured)
 with sb_dxf:
     st.divider()
     st.markdown(f"**{T('Import from DXF drawing')}**")
