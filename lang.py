@@ -4,6 +4,10 @@ MISSING = set()  # filled at run time, used by the tests to find untranslated la
 
 UR = {
     # header and general
+        "Read the Terms & Conditions": "شرائط و ضوابط پڑھیں",
+    "I have read and agree to the Terms & Conditions": "میں نے شرائط و ضوابط پڑھ لی ہیں اور میں ان سے متفق ہوں",
+    "Please read and accept the Terms & Conditions first.": "پہلے شرائط و ضوابط پڑھ کر قبول کریں۔",
+    
     "Civil quantity & cost estimator · cement, sand, crush, bricks, steel":
         "سول کوانٹٹی اور لاگت کا تخمینہ · سیمنٹ، ریت، کرش، اینٹیں، سریا",
     "Project name (optional)": "پروجیکٹ کا نام (ضروری نہیں)",
