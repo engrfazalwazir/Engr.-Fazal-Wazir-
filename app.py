@@ -11,7 +11,8 @@ from report_pdf import build_pdf
 from calc import DEFAULT_R, DEFAULT_S, MIXC, MIXM, compute, report_text
 from lang import UR as UR_WORDS, make_t
 from rates import PROVINCES, get_rates
-
+from doors_windows import doors_windows_section, doors_windows_lines
+dw = doors_windows_section(province)
 VERSION = "31-Dec-A"
 
 st.set_page_config(page_title="Engr. Fazal Wazir | Quantity & Cost Estimator", page_icon="🏗️", layout="wide",
@@ -214,6 +215,13 @@ project = pc1.text_input(T("Project name (optional)"), key="project")
 client = pc2.text_input(T("Prepared for (optional)"), key="client")
 province = st.selectbox(T("Project location (province)"), list(PROVINCES), index=None, key="province",
                         format_func=lambda k: PROVINCES[k][1], placeholder=T("Choose province"))
+province = st.selectbox("Province", ["Punjab", "KPK", "Sindh", "Balochistan"])
+dw = doors_windows_section(province.lower())
+province = st.selectbox(
+    "Province",
+    ["Punjab", "KPK", "Sindh", "Balochistan"],
+)
+dw = doors_windows_section(province.lower())
 if province is None:
     with sb_report:
         st.divider()
